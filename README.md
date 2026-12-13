@@ -1,8 +1,10 @@
 # CYBERVISION
 
+CYBERVISION is a security dashboard for phones and computers. Look up IP addresses, inspect URLs, check password strength, verify file hashes, review port and process reports, analyze logs, and monitor browser performance in real time. Save reports locally or export them as JSON.
+
 [Open the live dashboard](https://cybervision.giftedcamellia9.chatgpt.site)
 
-A responsive dashboard for inspecting network information, checking files and reviewing device reports. The phone layout has two columns and bottom navigation. Larger screens show four columns. Search by tool, task or format with the search field or the `/` shortcut.
+Press `/` or use the search field to find a tool by name, task, or file format.
 
 ## Tools
 
