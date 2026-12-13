@@ -29,7 +29,8 @@ import {
 import { IpLookup, LinkCheck } from "./tools/network";
 import Password from "./tools/password";
 import Files from "./tools/files";
-import { Ports, Processes, Logs, System } from "./tools/monitor";
+import Ports from "./tools/ports";
+import { Processes, Logs, System } from "./tools/monitor";
 
 const pages: Record<string, React.ComponentType> = {
   ip: IpLookup,
@@ -410,9 +411,10 @@ function About() {
         </h2>
         <p>
           Live charts measure this browser tab. To review operating system
-          processes, services or port states, import a report from your own
-          device. CYBERVISION cannot stop system services or initiate a port
-          scan.
+          processes or services, import a device report. Port Scanner can read a
+          report or pair with the optional Python agent for TCP checks on this
+          device (127.0.0.1). Pairing ends when you leave the tool. Stop the
+          agent in your terminal with Ctrl+C.
         </p>
         <h2>
           <Database />
@@ -598,7 +600,7 @@ export default function Page() {
         {route === "dashboard" ? (
           <Dashboard />
         ) : (
-          <main className="wrap detail" key={route}>
+          <main className={"wrap detail" + (route === "ports" ? " portsDetail" : "")} key={route}>
             <a className="back" href="#dashboard">
               <ChevronLeft size={17} />
               Dashboard

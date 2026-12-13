@@ -37,7 +37,7 @@ export function portReport(raw: string) {
       continue;
     }
     const row = s.match(
-      /^(\d{1,5})(?:\/(tcp|udp|sctp))?[,\s]+(open\|filtered|closed\|filtered|open|closed|unfiltered|filtered|listening|blocked|timeout)(?:[,\s]+([^\s,]+))?(?:[,\s]+(.+))?$/i,
+      /^(\d{1,5})(?:\/(tcp|udp|sctp))?[,\s]+(open\|filtered|closed\|filtered|open|closed|unfiltered|filtered|listening|blocked|timeout|error)(?:[,\s]+([^\s,]+))?(?:[,\s]+(.+))?$/i,
     );
     if (row) {
       append(row[1], row[2], row[3], row[4], row[5] || "");
@@ -67,13 +67,13 @@ export function portReport(raw: string) {
   const rows: Rows = { Records: String(ports.length) };
   for (const [key, count] of Object.entries(counts))
     rows[key[0].toUpperCase() + key.slice(1)] = String(count);
-  if (ports.length > 1000)
-    rows["Display limit"] = "First 1,000 rows shown and saved.";
+  if (ports.length > 1024)
+    rows["Display limit"] = "First 1,024 rows shown and saved.";
   return {
     rows,
     table: [
       ["Host", "Port", "State", "Service", "Version or details"],
-      ...ports.slice(0, 1000),
+      ...ports.slice(0, 1024),
     ],
   };
 }

@@ -12,7 +12,7 @@ Press `/` or use the search field to find a tool by name, task, or file format.
 | --- | --- |
 | IP Information | Look up an IPv4 or IPv6 address, resolve a public hostname or check your connection. Shows approximate location and network organization when available. |
 | URL Detector | Inspect URL structure locally. Optional hostname-only lookups check DNS and existing public records. |
-| Port Scanner | Review states, services and versions in an existing text report or listening-socket list. It never probes hosts. |
+| Port Scanner | Pair the optional Python agent for local TCP checks, filter live results and save reports. You can also import an existing port table or listening-socket list. |
 | Password Checker | Estimate strength with zxcvbn, generate credentials with Web Crypto and optionally check a five-character hash prefix against Pwned Passwords. |
 | Process & Services Monitor | See tab activity and parse Android, Linux and Windows process and service listings. It cannot change other apps. |
 | File Analysis | Compute SHA-256, SHA-512, MD5, SHA-1, a four-word fingerprint and entropy. Compare a checksum and identify common file signatures. Files up to 200 MB are read in chunks. |
@@ -40,6 +40,18 @@ npm start
 ```
 
 The interface uses React and TypeScript with Vinext. The Worker entry is in `worker/index.ts`. The production build requires the Worker for the telemetry and network routes. This portable repository runs independently of the hosted site's deployment configuration. It contains no provider keys.
+
+## Check this device’s ports
+
+1. Open [Port Scanner](https://cybervision.giftedcamellia9.chatgpt.site/#ports) on the computer or Android phone you administer. Choose **Connect agent** and download [cybervision_agent.py](public/cybervision_agent.py). **View sample results** works without Python and displays labeled examples.
+2. Open a terminal in the download folder. With Python 3.9 or later, run `py cybervision_agent.py` on Windows, `python3 cybervision_agent.py` on Linux or macOS, or `python cybervision_agent.py` in Android Termux. No extra Python packages are required. Leave the terminal open.
+3. Enter the private code from that terminal in **Connect agent** on the same device. The agent listens only on `127.0.0.1:48731`. Its code expires after 30 minutes. The page keeps the code in memory and clears it on disconnect or when leaving the tool. Ctrl+C stops the agent.
+4. Choose up to 1,024 distinct ports, for example `80, 443, 8000-8003`, and a timeout. Confirm authorization and press **Start scan**. Select a count to filter the table. Stop a running scan to keep the readings so far. **Save report** stores a result in Reports History. **Export** downloads JSON.
+5. If your browser blocks pairing, open **Can’t connect from your browser?** in setup for a terminal command using your chosen ports. Copy the output into **Import report** and choose **Review results**. This tab also accepts UTF-8 text and CSV files up to 2 MB.
+
+The agent checks only TCP on the same device’s IPv4 loopback address. It accepts no target address. An accepted connection is open, a refusal is closed, and a timeout or connection error is uncertain. Service names are port-based hints. The test cannot establish external reachability or verify software versions. Imported reports retain their original state labels, including filtered.
+
+The public dashboard sends requests directly to the local agent. The agent requires the exact dashboard origin, loopback Host header and session code, and accepts one scan at a time. For local development only, open `http://127.0.0.1:5173/#ports` and add `--dev` to the agent command. This selects the development origin instead of the public site. Run `npm test` with Python 3.9+ available to exercise the local TCP integration tests.
 
 ## Try it
 

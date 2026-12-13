@@ -18,9 +18,9 @@ export const tools = [
   {
     id: "ports",
     title: "Port Scanner",
-    caption: "Review port and service reports",
-    intro: "Review results from an existing port report on your device.",
-    tags: "ports tcp udp services report import",
+    caption: "Check local TCP ports and reports",
+    intro: "Check TCP ports on this device or review an existing report.",
+    tags: "ports tcp udp services report import loopback local scan agent",
   },
   {
     id: "password",

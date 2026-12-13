@@ -15,7 +15,7 @@ import {
 } from "../common";
 import { snapshot, portReport, logs } from "../../lib/diagnostics";
 
-export function Ports() {
+export function PortImport() {
   const [item, setItem] = useState<Report>();
   const { log } = useContext(AppContext);
   return (
@@ -34,7 +34,7 @@ export function Ports() {
         <p>
           Paste text from an existing report or open a local file up to 2 MB.
           Supported formats include port tables, CSV and listening socket lists.
-          This tool does not contact hosts.
+          Importing a report makes no network requests.
         </p>
       </ImportBox>
       {item && (

@@ -1,0 +1,682 @@
+.portsDetail {
+  max-width: 1080px;
+}
+.portsDetail .pageHeading {
+  margin-block: 22px 25px;
+}
+.portRow,
+.portSwitch,
+.portAgent,
+.portAgent span,
+.portTarget,
+.portMetric span,
+.portTip,
+.portCommand,
+.portSetup h2,
+.portState,
+.portPhase {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.portRow {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.portToolbar {
+  margin-bottom: 18px;
+  gap: 14px;
+}
+.portSwitch {
+  padding: 4px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  border-radius: 14px;
+  gap: 3px;
+}
+.portSwitch button {
+  border-color: transparent;
+  min-height: 38px;
+  padding: 9px 15px;
+  color: var(--muted);
+}
+.portSwitch [aria-pressed="true"] {
+  background: var(--accent);
+  color: white;
+  box-shadow: 0 2px 4px #2958cc24;
+}
+.portAgent {
+  gap: 16px;
+}
+.portAgent span,
+.portPhase,
+.portState {
+  font-size: 0.875rem;
+  font-weight: 570;
+  color: var(--muted);
+}
+.portAgent i,
+.portPhase:before,
+.portState:before {
+  content: "";
+  border-radius: 50%;
+  width: 7px;
+  height: 7px;
+  background: currentColor;
+  flex: none;
+}
+.portAgent i {
+  background: #8b9ab2;
+}
+.portAgent .paired,
+.phaseComplete {
+  color: var(--green);
+}
+.portAgent .paired i {
+  background: var(--green);
+}
+.portAgent button,
+.portSetup .button {
+  color: var(--blue);
+}
+.portGrid {
+  display: grid;
+  grid-template-columns: minmax(348px, 0.82fr) minmax(0, 1.18fr);
+  gap: 20px;
+  align-items: start;
+}
+.portGrid h2,
+.portSetup h2 {
+  margin: 0;
+  font-size: 1.16rem;
+}
+.portGrid h2 svg,
+.portSetup h2 svg,
+.portTip svg,
+.phaseScanning {
+  color: var(--blue);
+}
+.portConfig,
+.portResults {
+  padding: clamp(20px, 2.1vw, 27px);
+}
+.portProtocol,
+.portPhase,
+.portState {
+  font-size: 0.825rem;
+  line-height: 1.4;
+  padding: 5px 10px;
+  border-radius: 7px;
+  font-weight: 620;
+}
+.portProtocol {
+  color: var(--blue);
+  background: var(--tint);
+}
+.portPhase {
+  background: var(--hover);
+  gap: 7px;
+}
+.portConfig fieldset {
+  padding: 0;
+  border: 0;
+  margin: 0;
+  min-width: 0;
+}
+.portConfig label:not(.check),
+.portHost {
+  display: block;
+  font-size: 0.94rem;
+  font-weight: 600;
+}
+.portConfig fieldset > label:not(.check),
+.portHost,
+.portRange {
+  margin-top: 20px;
+}
+.portRange input,
+.portTarget,
+.portConfig select {
+  margin-top: 7px;
+}
+.portTarget,
+.portConfig select {
+  background-color: var(--hover);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 14px;
+  font-size: 1rem;
+  font-weight: 480;
+}
+.portConfig select {
+  padding-right: 38px;
+}
+.portConfig small,
+.portTarget svg {
+  color: var(--muted);
+}
+.portConfig small {
+  font-size: 0.85rem;
+  font-weight: 480;
+}
+.portTarget small {
+  margin-left: auto;
+}
+.portConfig .filters {
+  margin-top: 10px;
+}
+.portConfig .filters button {
+  font-size: 0.84rem;
+  padding: 6px 12px;
+  min-height: 33px;
+}
+.portConfig .check {
+  margin: 20px 0 14px;
+  color: var(--ink);
+}
+.portConfig #port-validation {
+  color: var(--error);
+  font-size: 0.875rem;
+  margin-top: 6px;
+}
+.portStart {
+  width: 100%;
+  min-height: 47px;
+  font-size: 1rem;
+}
+.portNote {
+  color: var(--muted);
+  text-align: center;
+  font-size: 0.855rem;
+  margin-top: 10px;
+}
+.portNote button {
+  font-size: inherit;
+  padding: 0;
+  min-height: 24px;
+}
+.portOutput {
+  min-width: 0;
+  scroll-margin-top: 15px;
+}
+.portOutput > .notice {
+  margin: 0 0 12px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+}
+.portMetrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 22px 0 18px;
+}
+.portMetric {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 7px;
+  padding: 13px 16px;
+  background: var(--hover);
+  border-radius: 12px;
+}
+.portMetric:disabled {
+  opacity: 1;
+}
+.portMetric:disabled:hover {
+  border-color: var(--line);
+}
+.portMetric span {
+  font-weight: 580;
+  font-size: 0.91rem;
+  gap: 7px;
+}
+.portMetric b {
+  font-variant-numeric: tabular-nums;
+  font-size: 1.62rem;
+  line-height: 1.2;
+  font-weight: 700;
+}
+.portMetric b,
+.portMetric span {
+  color: var(--result-color);
+}
+.portMetric:disabled b {
+  color: var(--muted);
+}
+.portMetric:not(:disabled):hover,
+.portMetric[aria-pressed="true"] {
+  border-color: var(--result-color);
+}
+.portMetric[aria-pressed="true"],
+.portState {
+  background: color-mix(in srgb, var(--result-color) 10%, var(--paper));
+}
+.p-open {
+  --result-color: var(--green);
+}
+.p-closed {
+  --result-color: var(--error);
+}
+.p-unknown,
+.p-timeout,
+.p-error {
+  --result-color: var(--warn);
+}
+.portState {
+  color: var(--result-color);
+  width: fit-content;
+  border-radius: 20px;
+  gap: 6px;
+}
+.portEmpty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 25px 0 29px;
+  border-top: 1px solid var(--line);
+}
+.portRadar {
+  width: 136px;
+  height: 136px;
+  position: relative;
+  margin: 5px auto 22px;
+  border: 1px dashed #6a93ee66;
+  border-radius: 50%;
+}
+.portRadar:before,
+.portRadar:after {
+  content: "";
+  position: absolute;
+}
+.portRadar:before {
+  inset: 10px;
+  border-radius: 50%;
+  border: 1px solid #5286f18c;
+  background:
+    conic-gradient(
+      from 298deg,
+      transparent,
+      #457bff55 111deg,
+      var(--blue) 112deg 114deg,
+      transparent 115deg
+    ),
+    radial-gradient(circle, var(--blue) 3px, #5286f11c 4px, transparent 60px),
+    repeating-radial-gradient(circle, transparent 0 18px, #5286f16b 18px 19px),
+    linear-gradient(
+      90deg,
+      transparent 49.5%,
+      #5286f155 49.5% 50.5%,
+      transparent 50.5%
+    ),
+    linear-gradient(transparent 49.5%, #5286f155 49.5% 50.5%, transparent 50.5%);
+}
+.portRadar:after {
+  inset: 9px -33px;
+  background: radial-gradient(#6292ff44 1px, transparent 1.25px) center/12px
+    12px;
+  border-radius: 50%;
+}
+.portRadar i {
+  position: absolute;
+  background: var(--blue);
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 4px #407aff21;
+  left: 25%;
+  top: 60%;
+}
+.portRadar i:nth-child(2) {
+  left: 67%;
+  top: 31%;
+}
+.portRadar i:last-child {
+  left: 61%;
+  top: 75%;
+  width: 5px;
+  height: 5px;
+}
+.portEmpty h3 {
+  font-size: 1.14rem;
+}
+.portEmpty p {
+  max-width: 345px;
+  font-size: 0.93rem;
+  margin: 8px 0 20px;
+}
+.portEmpty button {
+  color: var(--blue);
+}
+.portResults .portExample {
+  color: var(--blue);
+  background: var(--tint);
+  padding: 9px 12px;
+  border-radius: 9px;
+  font-weight: 540;
+  margin-top: 15px;
+}
+.portTable {
+  margin: 16px 0 12px;
+  max-height: 362px;
+}
+.portTable th,
+.portTable td {
+  padding: 11px 12px;
+  font-variant-numeric: tabular-nums;
+}
+.portTable td:last-child {
+  min-width: 0;
+  white-space: nowrap;
+}
+.portTable tr:last-child td {
+  border-bottom: none;
+}
+.portTable td:first-child {
+  font-weight: 620;
+}
+.portTable th:last-child,
+.portTable td:last-child {
+  text-align: right;
+}
+.portProgress,
+.portClear {
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+.portProgress progress {
+  width: 100%;
+  height: 10px;
+  accent-color: var(--blue);
+  display: block;
+  margin: 8px 0 12px;
+}
+.portProgress button svg {
+  width: 14px;
+  height: 14px;
+}
+.portTip {
+  align-items: flex-start;
+  background: var(--hover);
+  border-radius: 12px;
+  padding: 15px 16px;
+  gap: 11px;
+  font-size: 0.91rem;
+}
+.portTip p {
+  margin-top: 4px;
+}
+.portResults .portHelp {
+  font-size: 0.875rem;
+}
+.portTip svg {
+  margin-top: 2px;
+}
+.portSetup {
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  width: min(540px, 94vw);
+  padding: 24px;
+  color: var(--ink);
+  background: var(--paper);
+  max-height: 89vh;
+  max-height: 89dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+  box-shadow: 0 24px 80px #06133440;
+}
+.portSetup > .portRow {
+  flex-wrap: nowrap;
+}
+.portSetup::backdrop {
+  background: #06163475;
+  backdrop-filter: blur(3px);
+}
+body:has(.portSetup[open]) {
+  overflow: hidden;
+}
+.portSetup p,
+.portSetup details {
+  font-size: 0.9rem;
+  margin-block: 7px 10px;
+}
+.portSetup .portSwitch {
+  margin-top: 17px;
+  background: var(--hover);
+}
+.portSetup .portSwitch button {
+  padding: 8px;
+  flex: 1;
+  font-size: 0.88rem;
+}
+.portSetup .portSwitch button:not([aria-pressed="true"]) {
+  background: transparent;
+}
+.portSetup ol {
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+  margin: 20px 0;
+}
+.portSetup li {
+  counter-increment: step;
+  position: relative;
+  padding-left: 36px;
+  margin-bottom: 18px;
+}
+.portSetup li:before {
+  content: counter(step);
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  place-items: center;
+  color: var(--blue);
+  background: var(--tint);
+  height: 25px;
+  width: 25px;
+  border-radius: 50%;
+  font-weight: 660;
+  font-size: 0.9rem;
+}
+.portSetup .textLink {
+  display: inline-block;
+  margin-left: 7px;
+  font-size: 0.88rem;
+}
+.portCommand {
+  justify-content: space-between;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--hover);
+  padding: 7px 11px;
+}
+.portCommand code {
+  font-size: 0.88rem;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+.portCode {
+  position: relative;
+}
+.portCode svg {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  left: 13px;
+  color: var(--muted);
+}
+.portSetup .portCode input {
+  padding-left: 40px !important;
+}
+.portSetup form .primary {
+  width: 100%;
+  margin-top: 12px;
+}
+.portSetup details {
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+@media (max-width: 1050px) {
+  .portGrid {
+    gap: 15px;
+  }
+  .portMetric {
+    padding: 12px;
+  }
+  .portMetrics {
+    gap: 8px;
+  }
+  .portTable :is(th, td) {
+    padding: 10px 8px;
+  }
+  .portConfig,
+  .portResults {
+    padding: 19px;
+  }
+}
+@media (max-width: 900px) {
+  .portsDetail {
+    max-width: 690px;
+  }
+  .portGrid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  .portEmpty {
+    padding: 14px 0;
+  }
+  .portRadar {
+    transform: scale(0.8);
+    margin: 0 0 6px;
+  }
+  .portEmpty p {
+    max-width: 380px;
+  }
+  .portGrid .panel {
+    padding: 20px;
+  }
+  .portMetric {
+    align-items: center;
+    gap: 3px;
+  }
+}
+@media (max-width: 680px) {
+  .portToolbar {
+    gap: 10px;
+    margin-bottom: 13px;
+  }
+  .portToolbar .portSwitch,
+  .portAgent {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .portToolbar .portSwitch button {
+    flex: 1;
+    padding: 9px 3px;
+  }
+  .portsDetail .pageHeading {
+    margin: 16px 0 20px;
+  }
+  .portAgent {
+    padding-left: 3px;
+  }
+  .portAgent button {
+    min-height: 37px;
+    padding: 7px 11px;
+  }
+  .portGrid .panel {
+    padding: 17px;
+  }
+  .portConfig fieldset > label:not(.check),
+  .portHost,
+  .portRange {
+    margin-top: 17px;
+  }
+  .portConfig h2,
+  .portResults h2 {
+    font-size: 1.08rem;
+    gap: 7px;
+  }
+  .portMetrics {
+    margin: 16px 0;
+    gap: 6px;
+  }
+  .portMetric {
+    padding: 10px 3px;
+  }
+  .portMetric span {
+    font-size: 0.84rem;
+    gap: 4px;
+  }
+  .portMetric b {
+    font-size: 1.39rem;
+  }
+  .portTable :is(th, td) {
+    padding: 10px 6px;
+    font-size: 0.84rem;
+  }
+  .portState {
+    font-size: 0.81rem;
+    padding: 4px 7px;
+  }
+  .portState:before {
+    display: none;
+  }
+  .portSetup {
+    padding: 18px;
+  }
+  .portSetup .portSwitch button {
+    padding: 8px 3px;
+  }
+  .portSetup li {
+    padding-left: 31px;
+  }
+}
+@media (max-width: 420px) {
+  .portMetric span svg {
+    display: none;
+  }
+  .portConfig .filters button {
+    padding: 6px 10px;
+  }
+  .portTable :is(th, td) {
+    font-size: 0.8rem;
+    padding: 10px 5px;
+  }
+  .portState {
+    font-size: 0.79rem;
+    padding: 4px 6px;
+  }
+  .portSetup .textLink {
+    margin: 5px 0 0;
+  }
+}
+@media (max-width: 350px) {
+  .portSetup h2 {
+    font-size: 1.02rem;
+  }
+  .portSetup h2 svg {
+    display: none;
+  }
+  .portConfig h2 svg,
+  .portTarget svg:last-child,
+  .portToolbar .portSwitch svg {
+    display: none;
+  }
+  .portConfig .filters button {
+    padding: 6px 7px;
+  }
+  .portGrid .panel {
+    padding: 14px;
+  }
+  .portToolbar .portSwitch button,
+  .portProtocol,
+  .portSetup .portSwitch button {
+    font-size: 0.8rem;
+  }
+  .portMetric span {
+    font-size: 0.78rem;
+  }
+}
