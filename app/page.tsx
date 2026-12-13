@@ -281,7 +281,7 @@ function SettingsPage({
   const { prefs, reports } = useContext(AppContext);
   const [confirm, ask] = useState(false);
   function setting(
-    id: "dark" | "remember" | "external",
+    id: "remember" | "external",
     name: string,
     help: string,
   ) {
@@ -309,12 +309,7 @@ function SettingsPage({
         <p>Preferences apply to this browser.</p>
       </div>
       <section className="panel">
-        <h2>Display & monitoring</h2>
-        {setting(
-          "dark",
-          "Dark mode",
-          "Use a darker background and lighter text.",
-        )}
+        <h2>Monitoring</h2>
         <label className="setting">
           <div>
             <strong>Refresh interval</strong>

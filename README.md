@@ -19,7 +19,7 @@ Press `/` or use the search field to find a tool by name, task, or file format.
 | Real-Time Log Detection | Filter live app events or classify imported log lines. Follow a local text file in browsers that support the File System Access API. |
 | Real-Time System Monitoring | Measure round trips to this site, animation frames and browser heap where exposed. Import device snapshots for OS-level metrics. |
 
-Reports History stores selected results in the current browser. Settings controls dark mode, monitoring frequency, external lookups and persistence. About explains the limits of each type of result.
+Reports History stores selected results in the current browser. Use the moon or sun button in the header to switch themes. Settings controls the refresh interval, online lookups and report storage. About explains the limits of each type of result.
 
 ## Getting started
 
