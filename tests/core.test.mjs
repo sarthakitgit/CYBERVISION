@@ -4,7 +4,7 @@ import { createHash } from "node:crypto";
 import { fingerprint, kind, human } from "../lib/fingerprint.ts";
 import { generate, passphrase, breachCheck } from "../lib/passwords.ts";
 import { evaluate } from "../lib/strength.ts";
-import { parseLink, cleanUrl, harRecord, publicDomain } from "../lib/links.ts";
+import { parseLink, cleanUrl, publicDomain } from "../lib/links.ts";
 import { portReport, snapshot, logs } from "../lib/diagnostics.ts";
 import { network } from "../worker/network.ts";
 
@@ -83,31 +83,6 @@ test("local link checks normalize and redact without a network request", (t) => 
     "192.168.0.1",
   ])
     assert.equal(publicDomain(local), false);
-});
-test("a HAR follows only matching recorded redirects and drops query values", () => {
-  const url = new URL("https://example.org/");
-  const archive = {
-    log: {
-      entries: [
-        {
-          request: { url: url.href },
-          response: { status: 301, redirectURL: "/next?token=secret" },
-        },
-        {
-          request: { url: url.href + "next?token=secret" },
-          response: { status: 200 },
-          serverIPAddress: "192.0.2.6",
-        },
-      ],
-    },
-  };
-  const row = harRecord(JSON.stringify(archive), url);
-  assert.equal(row["HTTP status (recorded)"], "200");
-  assert.equal(row["Serving IP"], "192.0.2.6");
-  assert.equal(row.Redirects, "1");
-  assert.doesNotMatch(JSON.stringify(row), /secret/);
-  archive.log.entries[0].response.redirectURL = "/";
-  assert.throws(() => harRecord(JSON.stringify(archive), url), /loop/);
 });
 test("port tables and multiline text retain observed states and versions", () => {
   const r = portReport(
@@ -212,6 +187,32 @@ test("public lookup uses only fixed hosts, never the submitted website", async (
     "ipwho.is",
     "urlscan.io",
   ]);
+});
+test("public URL records keep matching hosts and redact redirect parameters", async (t) => {
+  const page = {
+    url: "https://example.org/next?token=secret#fragment",
+    ip: "192.0.2.6",
+    status: 200,
+  };
+  t.mock.method(globalThis, "fetch", async (endpoint) => {
+    if (new URL(endpoint).hostname === "dns.google")
+      return Response.json({ Answer: [] });
+    return Response.json({
+      results: [
+        { task: { url: "https://other.example.org/" }, page },
+        { task: { url: "https://example.org/?token=secret" }, page },
+        { task: { url: "https://example.org/" }, page },
+      ],
+    });
+  });
+  const response = await network(request("record", "example.org"));
+  const { records } = await response.json();
+  assert.equal(records.length, 1);
+  assert.equal(records[0].original, "https://example.org/");
+  assert.equal(records[0].final, "https://example.org/next?…#…");
+  assert.equal(records[0].ip, "192.0.2.6");
+  assert.equal(records[0].status, "200");
+  assert.doesNotMatch(JSON.stringify(records), /secret|fragment/);
 });
 test("unavailable providers leave fields unconfirmed", async (t) => {
   t.mock.method(

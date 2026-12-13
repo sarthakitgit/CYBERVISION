@@ -1,6 +1,6 @@
 "use client";
 import { useState, useEffect, useContext, useRef } from "react";
-import { LocateFixed, Search, Upload } from "lucide-react";
+import { LocateFixed, Search } from "lucide-react";
 import {
   AppContext,
   Result,
@@ -10,7 +10,7 @@ import {
   type Rows,
   friendly,
 } from "../common";
-import { parseLink, publicDomain, cleanUrl, harRecord } from "../../lib/links";
+import { parseLink, publicDomain, cleanUrl } from "../../lib/links";
 
 type RecordEntry = {
   original: string;
@@ -311,8 +311,7 @@ export function LinkCheck() {
   const [raw, change] = useState(""),
     [online, setOnline] = useState(false),
     job = useJob();
-  const fileRef = useRef<HTMLInputElement>(null);
-  function analyze(file?: File) {
+  function analyze() {
     void job.run(async (signal) => {
       const { url, flags, category } = parseLink(raw);
       const rows: Rows = {
@@ -325,11 +324,7 @@ export function LinkCheck() {
         "Serving IP": "Not observed",
         "HTTP status (recorded)": "Not observed",
       };
-      if (file) {
-        if (file.size > 15 * 1024 * 1024)
-          throw Error("Use an HTTP Archive of 15 MB or less.");
-        Object.assign(rows, harRecord(await file.text(), url));
-      } else if (online && prefs.external) {
+      if (online && prefs.external) {
         if (!publicDomain(url.hostname))
           job.setError(
             "Only public domains can be checked online. Showing local checks.",
@@ -421,37 +416,12 @@ export function LinkCheck() {
           <p>
             {job.item.rows["Pattern checks"] === "No matching warning signs"
               ? "No obvious URL patterns matched. This does not establish safety."
-              : "Review the warning signs before using this link."}{" "}
-            Recorded responses may have changed.
+              : "Review the warning signs before using this link."}
+            {job.item.rows["Recorded at"] &&
+              " The public record may differ from the current response."}
           </p>
         </Result>
       )}
-      <section className="panel">
-        <h2>Verify a recorded response</h2>
-        <p>
-          Enter the matching URL above, then select a browser HTTP Archive
-          (.har) to see the final URL, server IP and status from that visit. The
-          archive stays on your device.
-        </p>
-        <input
-          hidden
-          ref={fileRef}
-          type="file"
-          accept=".har,.json,application/json"
-          onChange={(e) => {
-            const f = e.target.files?.[0];
-            e.target.value = "";
-            if (f) analyze(f);
-          }}
-        />
-        <button
-          onClick={() => fileRef.current?.click()}
-          disabled={job.busy || !raw.trim()}
-        >
-          <Upload />
-          Open HAR file
-        </button>
-      </section>
     </>
   );
 }

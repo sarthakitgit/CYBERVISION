@@ -11,7 +11,7 @@ Press `/` or use the search field to find a tool by name, task, or file format.
 | Module | What it does |
 | --- | --- |
 | IP Information | Look up an IPv4 or IPv6 address, resolve a public hostname or check your connection. Shows approximate location and network organization when available. |
-| URL Detector | Inspect URL structure locally. Optional hostname-only lookups check DNS and existing public records. Import a matching HAR to trace a recorded response and redirects locally. |
+| URL Detector | Inspect URL structure locally. Optional hostname-only lookups check DNS and existing public records. |
 | Port Scanner | Review states, services and versions in an existing text report or listening-socket list. It never probes hosts. |
 | Password Checker | Estimate strength with zxcvbn, generate credentials with Web Crypto and optionally check a five-character hash prefix against Pwned Passwords. |
 | Process & Services Monitor | See tab activity and parse Android, Linux and Windows process and service listings. It cannot change other apps. |
@@ -55,7 +55,7 @@ The interface uses React and TypeScript with Vinext. The Worker entry is in `wor
 
 ## Privacy and limits
 
-- Passwords, raw logs, HAR files and selected file content are processed locally. An optional breach query sends a padded range request to [Pwned Passwords](https://haveibeenpwned.com/Passwords). A missing match does not prove safety.
+- Passwords, raw logs and selected file content are processed locally. An optional breach query sends a padded range request to [Pwned Passwords](https://haveibeenpwned.com/Passwords). A missing match does not prove safety.
 - A URL check does not open the destination. Public lookups use [Google Public DNS](https://developers.google.com/speed/public-dns/docs/doh/json) and recent [urlscan.io](https://urlscan.io/docs/search/) records. Exact URL matching happens locally. Recorded HTTP status is historical. Categories are heuristic.
 - IP metadata comes from host request metadata, [IPWhois](https://ipwhois.io/documentation) or [ipapi.co](https://ipapi.co/api/). Third-party data can be missing or rate limited. Browser connection type refers to this device only.
 - Saved reports can contain identifiers, filenames, paths and process or service names. Treat them as private. Export only what you intend to share. There is no user database or cloud report sync.
