@@ -36,6 +36,7 @@ export default function PortSetup({
   const [error, setError] = useState("");
   const launch = ["py ", "python3 ", "python "][platform] + filename;
   const dev = location.origin === "http://127.0.0.1:5173";
+  const vercel = location.origin === "https://cybervision-sepia.vercel.app";
   const [copied, setCopied] = useState("");
   useEffect(() => {
     const el = dialog.current!;
@@ -149,7 +150,7 @@ export default function PortSetup({
             folder containing the file, run this command and keep the window
             open.
           </p>
-          {command(launch + (dev ? " --dev" : ""))}
+          {command(launch + (dev ? " --dev" : vercel ? " --vercel" : ""))}
         </li>
         <li>
           <strong>

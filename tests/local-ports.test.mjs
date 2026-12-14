@@ -111,10 +111,10 @@ const integration = {
 
 // Exercise temporary sockets owned by this test only. A bound socket that
 // isn't listening supplies the negative fixture. Stub checks for stop tests.
-async function localAgent(t, stub = false) {
+async function localAgent(t, stub = false, vercel = false) {
   const bootstrap = [
     "import socket, cybervision_agent as cv",
-    "agent=cv.Agent(port=0)",
+    vercel ? "agent=cv.Agent(cv.VERCEL_SITE, port=0)" : "agent=cv.Agent(port=0)",
     "negative=socket.socket()",
     'negative.bind(("127.0.0.1",0))',
     ...(stub
@@ -265,3 +265,17 @@ test(
     assert.ok(rows.length >= 1 && rows.length < 30);
   },
 );
+
+test("Vercel agent pairs only with the exact production origin", integration, async (t) => {
+  const { url, token, send } = await localAgent(t, true, true);
+  const verified = "https://cybervision-sepia.vercel.app";
+  for (const [sender, status] of [[verified, 200], [origin, 403], ["https://unrelated.vercel.app", 403]]) {
+    const response = await send(url + "pair", {
+      method: "POST",
+      headers: { Origin: sender, Authorization: "Bearer " + token, "Content-Type": "application/json" },
+      body: "{}",
+    });
+    assert.equal(response.status, status);
+    assert.equal(response.headers.get("Access-Control-Allow-Origin"), status === 200 ? verified : null);
+  }
+});

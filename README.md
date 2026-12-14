@@ -83,3 +83,17 @@ The public dashboard sends requests directly to the local agent. The agent requi
 
 The interface uses Lucide icons and a self-hosted Inter font under its included license. The standard Humanhash vocabulary comes from the public-domain humanhash package. File digests use @noble/hashes.
 
+
+### Vercel Hobby deployment
+
+Import this repository into Vercel with the Next.js preset, root directory `./`,
+Node.js 22.x or newer, default output directory and `next build` as the build
+command. The checked-in `vercel.json` sets the build and installation commands.
+The original `npm run build` remains the Cloudflare/Vinext build. Next.js route
+handlers provide the same network lookup and site latency endpoints.
+
+On [CYBERVISION on Vercel](https://cybervision-sepia.vercel.app/#ports), download
+the current agent and use the command shown in **Connect agent**, for example
+`python cybervision_agent.py --vercel`. That flag selects the exact production
+origin for pairing; it does not enable remote-host scans or arbitrary origins.
+The original ChatGPT-hosted site continues using the default command.

@@ -13,6 +13,7 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 SITE = "https://cybervision.giftedcamellia9.chatgpt.site"
+VERCEL_SITE = "https://cybervision-sepia.vercel.app"
 BIND = "127.0.0.1"
 PORT = 48731
 TIMEOUTS = (500, 1000, 2000, 3000, 5000)
@@ -196,7 +197,10 @@ def main():
                         help="Check this device and print a table for Import report.")
     parser.add_argument("--timeout", type=int, choices=TIMEOUTS, default=2000,
                         help="Timeout in milliseconds for --report.")
-    parser.add_argument("--dev", action="store_true",
+    origin_group = parser.add_mutually_exclusive_group()
+    origin_group.add_argument("--vercel", action="store_true",
+                              help="Pair only with cybervision-sepia.vercel.app.")
+    origin_group.add_argument("--dev", action="store_true",
                         help="Pair only with local CYBERVISION development on 127.0.0.1:5173.")
     args = parser.parse_args()
     if args.report is not None:
@@ -211,7 +215,7 @@ def main():
             time.sleep(INTERVAL)
         return
     try:
-        agent = Agent("http://127.0.0.1:5173" if args.dev else SITE)
+        agent = Agent("http://127.0.0.1:5173" if args.dev else VERCEL_SITE if args.vercel else SITE)
     except OSError:
         sys.exit("Cannot start on 127.0.0.1:48731. Check whether the agent is already running.")
     with agent:

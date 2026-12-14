@@ -113,7 +113,7 @@ type Meta = {
   asOrganization?: string;
   timezone?: string;
 };
-export async function network(request: Request) {
+export async function network(request: Request, platform?: { clientIp: string; hosting: "vercel" }) {
   if (request.method !== "POST") return reject("Use POST.", 405);
   if (
     !request.headers.get("content-type")?.startsWith("application/json") ||
@@ -145,8 +145,8 @@ export async function network(request: Request) {
   if (body.mode !== "ip" && body.mode !== "mine")
     return reject("Unknown lookup.");
   const mine = body.mode === "mine";
-  const cf = (request as Request & { cf?: Meta }).cf;
-  let address = mine ? request.headers.get("cf-connecting-ip") || "" : host;
+  const cf = platform ? undefined : (request as Request & { cf?: Meta }).cf;
+  let address = mine ? (platform ? platform.clientIp : request.headers.get("cf-connecting-ip") || "") : host;
   let resolved: string[] = [];
   if (mine && (!isIP(address) || reserved(address)))
     return reject(
