@@ -192,7 +192,7 @@ function Reports({ remove }: { remove: (id: string) => void }) {
           {prefs.remember
             ? "Saved on this browser only."
             : "New reports are kept in this tab until you reload."}{" "}
-          Export a copy to keep it.
+          Download a copy to keep it.
         </p>
       </div>
       {!reports.length ? (
@@ -219,7 +219,7 @@ function Reports({ remove }: { remove: (id: string) => void }) {
               disabled={!shown.length}
             >
               <Download />
-              Export {query ? "results" : "all"}
+              Download {query ? "results" : "all"}
             </button>
           </div>
           {!shown.length && <p>No reports match this search.</p>}
@@ -479,7 +479,7 @@ export default function Page() {
           ),
         );
     } catch {
-      notify("Browser storage is unavailable. You can still export results.");
+      notify("Browser storage is unavailable. You can still download results.");
     }
     const routeChanged = () => {
       const id = getRoute();
@@ -532,7 +532,7 @@ export default function Page() {
       setReports(next);
       return true;
     } catch {
-      notify("Could not update storage. Try exporting your results.");
+      notify("Could not update storage. Try downloading your results.");
       return false;
     }
   }

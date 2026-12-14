@@ -151,7 +151,7 @@ export function ReportActions({
       );
       notify("Report copied");
     } catch {
-      notify("Clipboard unavailable. Use Export instead.");
+      notify("Clipboard unavailable. Use Download instead.");
     }
   }
   return (
@@ -174,7 +174,7 @@ export function ReportActions({
         onClick={() => download(item, item.type + "-" + item.date.slice(0, 10))}
       >
         <Download />
-        Export
+        Download
       </button>
       {!saved && (
         <a className="textLink" href="#reports">

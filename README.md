@@ -1,6 +1,6 @@
 # CYBERVISION
 
-CYBERVISION is a security dashboard for phones and computers. Look up IP addresses, inspect URLs, check password strength, verify file hashes, review port and process reports, analyze logs, and monitor browser performance in real time. Save reports locally or export them as JSON.
+CYBERVISION is a security dashboard for phones and computers. Look up IP addresses, inspect URLs, check password strength, verify file hashes, review port and process reports, analyze logs, and monitor browser performance in real time. Save reports locally or download them as JSON.
 
 [Open the live dashboard](https://cybervision-sepia.vercel.app)
 
@@ -46,7 +46,7 @@ The interface uses React and TypeScript with Vinext. The Worker entry is in `wor
 1. Open [Port Scanner](https://cybervision-sepia.vercel.app/#ports) on the computer or Android phone you administer. Choose **Connect agent** and download [cybervision_agent.py](public/cybervision_agent.py). **View sample results** works without Python and displays labeled examples.
 2. Open a terminal in the download folder. With Python 3.9 or later, run `py cybervision_agent.py --vercel` on Windows, `python3 cybervision_agent.py --vercel` on Linux or macOS, or `python cybervision_agent.py --vercel` in Android Termux. No extra Python packages are required. Leave the terminal open.
 3. Enter the private code from that terminal in **Connect agent** on the same device. The agent listens only on `127.0.0.1:48731`. Its code expires after 30 minutes. The page keeps the code in memory and clears it on disconnect or when leaving the tool. Ctrl+C stops the agent.
-4. Choose up to 1,024 distinct ports, for example `80, 443, 8000-8003`, and a timeout. Confirm authorization and press **Start scan**. Select a count to filter the table. Stop a running scan to keep the readings so far. **Save report** stores a result in Reports History. **Export** downloads JSON.
+4. Choose up to 1,024 distinct ports, for example `80, 443, 8000-8003`, and a timeout. Confirm authorization and press **Start scan**. Select a count to filter the table. Stop a running scan to keep the readings so far. **Save report** stores a result in Reports History. **Download** saves a JSON file.
 5. If your browser blocks pairing, open **Can’t connect from your browser?** in setup for a terminal command using your chosen ports. Copy the output into **Import report** and choose **Review results**. This tab also accepts UTF-8 text and CSV files up to 2 MB.
 
 The agent checks only TCP on the same device’s IPv4 loopback address. It accepts no target address. An accepted connection is open, a refusal is closed, and a timeout or connection error is uncertain. Service names are port-based hints. The test cannot establish external reachability or verify software versions. Imported reports retain their original state labels, including filtered.
@@ -63,14 +63,14 @@ The public dashboard sends requests directly to the local agent. The agent requi
    [SECURITY] avc: granted read
    [WARNING] Temporary connection timeout
    ```
-3. Save the summary, open Reports and export it as JSON. Only totals are kept for log reports.
+3. Save the summary, open Reports and download it as JSON. Only totals are kept for log reports.
 
 ## Privacy and limits
 
 - Passwords, raw logs and selected file content are processed locally. An optional breach query sends a padded range request to [Pwned Passwords](https://haveibeenpwned.com/Passwords). A missing match does not prove safety.
 - A URL check does not open the destination. Public lookups use [Google Public DNS](https://developers.google.com/speed/public-dns/docs/doh/json) and recent [urlscan.io](https://urlscan.io/docs/search/) records. Exact URL matching happens locally. Recorded HTTP status is historical. Categories are heuristic.
 - IP metadata comes from host request metadata, [IPWhois](https://ipwhois.io/documentation) or [ipapi.co](https://ipapi.co/api/). Third-party data can be missing or rate limited. Browser connection type refers to this device only.
-- Saved reports can contain identifiers, filenames, paths and process or service names. Treat them as private. Export only what you intend to share. There is no user database or cloud report sync.
+- Saved reports can contain identifiers, filenames, paths and process or service names. Treat them as private. Share downloaded reports only when intended. There is no user database or cloud report sync.
 - Log and system text imports accept up to 2 MB. The visible log list keeps the most recent 1,000 entries. A following session reads the latest 2 MB. OS reports are snapshots. Browser measurements are scoped to the active page and available browser APIs.
 - A file fingerprint is useful for matching bytes. MD5 and SHA-1 are included for compatibility only. File signatures, strings and entropy are clues, not malware verdicts.
 
