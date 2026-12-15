@@ -281,11 +281,7 @@ function SettingsPage({
 }) {
   const { prefs, reports } = useContext(AppContext);
   const [confirm, ask] = useState(false);
-  function setting(
-    id: "remember" | "external",
-    name: string,
-    help: string,
-  ) {
+  function setting(id: "remember" | "external", name: string, help: string) {
     return (
       <div className="setting">
         <div>
@@ -410,11 +406,13 @@ function About() {
           Device access
         </h2>
         <p>
-          Live charts measure this browser tab. To review operating system
-          processes or services, import a device report. Port Scanner can read a
-          report or pair with the optional Python agent for TCP checks on this
-          device (127.0.0.1). Pairing ends when you leave the tool. Stop the
-          agent in your terminal with Ctrl+C.
+          Browser charts measure this tab. Process &amp; Services Monitor can
+          pair with the optional read-only local agent for actual OS readings or
+          import a device report. Port Scanner can read a report or pair with
+          the optional Python agent for TCP checks on this device (127.0.0.1).
+          Monitoring requires explicit --monitor activation and supported
+          permissions. Pairing ends when you leave the tool. Stop the agent in
+          your terminal with Ctrl+C.
         </p>
         <h2>
           <Database />
@@ -600,7 +598,12 @@ export default function Page() {
         {route === "dashboard" ? (
           <Dashboard />
         ) : (
-          <main className={"wrap detail" + (route === "ports" ? " portsDetail" : "")} key={route}>
+          <main
+            className={
+              "wrap detail" + (route === "ports" ? " portsDetail" : "")
+            }
+            key={route}
+          >
             <a className="back" href="#dashboard">
               <ChevronLeft size={17} />
               Dashboard

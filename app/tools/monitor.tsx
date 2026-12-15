@@ -13,6 +13,7 @@ import {
   type Report,
   type Rows,
 } from "../common";
+import LocalMonitor from "./local-monitor";
 import { snapshot, portReport, logs } from "../../lib/diagnostics";
 
 export function PortImport() {
@@ -144,6 +145,7 @@ export function Processes() {
   }, [tick]);
   return (
     <>
+      <LocalMonitor />
       <section className="panel">
         <div className="sectionBar">
           <h2>This browser tab</h2>

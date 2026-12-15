@@ -14,7 +14,7 @@ Press `/` or use the search field to find a tool by name, task, or file format.
 | URL Detector | Inspect URL structure locally. Optional hostname-only lookups check DNS and existing public records. |
 | Port Scanner | Pair the optional Python agent for local TCP checks, filter live results and save reports. You can also import an existing port table or listening-socket list. |
 | Password Checker | Estimate strength with zxcvbn, generate credentials with Web Crypto and optionally check a five-character hash prefix against Pwned Passwords. |
-| Process & Services Monitor | See tab activity and parse Android, Linux and Windows process and service listings. It cannot change other apps. |
+| Process & Services Monitor | Pair the opt-in read-only agent for CPU, RAM, processes and available services, or import device reports. It cannot change other apps. |
 | File Analysis | Compute SHA-256, SHA-512, MD5, SHA-1, a four-word fingerprint and entropy. Compare a checksum and identify common file signatures. Files up to 200 MB are read in chunks. |
 | Real-Time Log Detection | Filter live app events or classify imported log lines. Follow a local text file in browsers that support the File System Access API. |
 | Real-Time System Monitoring | Measure round trips to this site, animation frames and browser heap where exposed. Import device snapshots for OS-level metrics. |
@@ -97,3 +97,33 @@ the current agent and use the command shown in **Connect agent**, for example
 `python cybervision_agent.py --vercel`. That flag selects the exact production
 origin for pairing; it does not enable remote-host scans or arbitrary origins.
 The original ChatGPT-hosted site continues using the default command.
+
+## Process & Services Monitor 2.0
+
+Open [Process & Services Monitor](https://cybervision-sepia.vercel.app/#processes).
+Download the updated agent from the tool. On Windows use `py -m pip install psutil`,
+then `py cybervision_agent.py --vercel --monitor`. On Linux/macOS use
+`python3` instead of `py`; in Termux use `python` if psutil is supported.
+Use the same device/browser, explicitly authorize monitoring and enter the
+private pairing code. No elevated access is requested. The code expires
+after 30 minutes. Pause, disconnect or Ctrl+C to stop monitoring.
+On the original ChatGPT-hosted site omit `--vercel`; for local dev use `--dev` instead.
+
+Monitoring is disabled unless the operator starts the agent with `--monitor`.
+The fixed loopback endpoint accepts only the selected site origin, exact Host,
+valid code and explicit read-only consent. There are no process control,
+service modification or arbitrary command endpoints. The existing port scanner
+works without psutil or the monitoring flag. Never expose the agent publicly.
+
+Actual CPU utilization, per-logical-CPU load, physical RAM, frequency (where
+available), uptime, account-visible processes and platform-specific services
+are collected locally. Process CPU is normalized to total system capacity;
+the first sample may be unavailable. RAM per process is resident memory,
+which can include shared pages. Service lists refresh at most every 10 seconds:
+Windows services, loaded systemd units on Linux, or session-visible launchd jobs
+on macOS. Android/Termux has OS permission limits; psutil may be unavailable.
+iOS and browsers that prohibit local agent connections can use browser metrics
+and imported reports. No root or disabling security protections is recommended.
+Missing metrics are shown as unavailable. Lists are capped at 500 entries.
+The charts retain at most 60 seconds of actual readings. Reports are local,
+and save/download only when requested; process names may be private.

@@ -35,8 +35,8 @@ export function parsePorts(spec: string): number[] {
 }
 
 export class AgentBusy extends Error {}
-async function request(
-  path: "pair" | "scan" | "stop",
+export async function agentRequest(
+  path: "pair" | "scan" | "stop" | "monitor",
   code: string,
   data: object,
   signal: AbortSignal,
@@ -76,7 +76,7 @@ async function request(
   return res;
 }
 export async function pairAgent(code: string, signal: AbortSignal) {
-  const res = await request("pair", code, {}, signal);
+  const res = await agentRequest("pair", code, {}, signal);
   const info = (await res.json()) as { agent: string; seconds: number };
   if (
     info?.agent !== "cybervision-local-v1" ||
@@ -91,7 +91,7 @@ export async function stopScan(id: string, code: string) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 2500);
   try {
-    await request("stop", code, { id }, controller.signal);
+    await agentRequest("stop", code, { id }, controller.signal);
   } catch {
     /* Closing the stream also stops the agent. */
   } finally {
@@ -113,7 +113,7 @@ export async function runScan(
   let timer = setTimeout(() => controller.abort(), 15000);
   let reader: ReadableStreamDefaultReader<Uint8Array> | undefined;
   try {
-    const response = await request("scan", code, job, controller.signal);
+    const response = await agentRequest("scan", code, job, controller.signal);
     if (
       !response.body ||
       response.headers.get("content-type") !== "application/x-ndjson"

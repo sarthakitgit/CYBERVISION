@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""CYBERVISION local TCP checks. Use Python 3.9+ on a device you administer."""
+"""CYBERVISION local TCP checks and optional read-only monitoring. Use Python 3.9+ on a device you administer."""
 
 import argparse
 import hmac
@@ -8,6 +8,10 @@ import re
 import secrets
 import socket
 import sys
+import os
+import platform
+import subprocess
+import shutil
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -19,7 +23,7 @@ PORT = 48731
 TIMEOUTS = (500, 1000, 2000, 3000, 5000)
 CODE_LIFETIME = 1800
 INTERVAL = 0.025
-ROUTES = {"/v1/pair", "/v1/scan", "/v1/stop"}
+ROUTES = {"/v1/pair", "/v1/scan", "/v1/stop", "/v1/monitor"}
 
 
 def parse_ports(spec):
@@ -64,12 +68,134 @@ def check_port(port, timeout):
     return {"port": port, "state": state, "service": service, "ms": elapsed}
 
 
+class Monitor:
+    """Read-only, bounded telemetry. No command-line arguments or usernames collected."""
+    def __init__(self, psutil):
+        self.ps = psutil
+        self.android = sys.platform == "android" or bool(os.environ.get("ANDROID_ROOT"))
+        self.system = "Android / Termux" if self.android else platform.system()
+        self.previous = {}
+        self.service_cache = None
+        self.service_time = 0
+
+    def services(self):
+        if self.service_cache is not None and time.monotonic() - self.service_time < 10:
+            return self.service_cache
+        rows = []
+        scope = "Unavailable on this platform"
+        try:
+            if self.android:
+                scope = "Android restricts other applications' service information"
+            elif sys.platform == "win32":
+                scope = "Windows services visible to this account"
+                for service in self.ps.win_service_iter():
+                    try:
+                        rows.append({"name": service.display_name()[:160],
+                                     "state": service.status(), "startup": service.start_type()})
+                    except (self.ps.Error, OSError):
+                        continue
+            elif sys.platform.startswith("linux") and shutil.which("systemctl"):
+                scope = "Loaded systemd units (startup type not queried)"
+                result = subprocess.run(
+                    ["systemctl", "list-units", "--type=service", "--all", "--no-pager", "--no-legend", "--plain"],
+                    stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, timeout=3,
+                    encoding="utf-8", errors="replace", env={**os.environ, "LC_ALL": "C", "SYSTEMD_PAGER": "cat"})
+                if result.returncode != 0:
+                    scope = "systemd is not accessible on this device"
+                else:
+                    for line in result.stdout.splitlines():
+                        parts = line.split(None, 4)
+                        if len(parts) >= 4:
+                            rows.append({"name": parts[0][:160], "state": parts[2], "startup": None})
+            elif sys.platform == "darwin" and shutil.which("launchctl"):
+                scope = "launchd jobs visible in the agent's session"
+                result = subprocess.run(["launchctl", "list"], stdout=subprocess.PIPE,
+                    stderr=subprocess.DEVNULL, text=True, timeout=3, encoding="utf-8", errors="replace")
+                if result.returncode != 0:
+                    scope = "launchd information unavailable"
+                else:
+                    for line in result.stdout.splitlines()[1:]:
+                        parts = line.split(None, 2)
+                        if len(parts) == 3:
+                            rows.append({"name": parts[2][:160], "state": "running" if parts[0].isdigit() else "not running", "startup": None})
+        except (OSError, subprocess.SubprocessError, self.ps.Error, AttributeError, NotImplementedError):
+            scope = "Service information unavailable or permission restricted"
+        self.service_cache = {"scope": scope, "count": len(rows) if rows else None,
+                              "rows": rows[:500], "truncated": len(rows) > 500}
+        self.service_time = time.monotonic()
+        return self.service_cache
+
+    def collect(self):
+        ps = self.ps
+        cpu = memory = uptime = frequency = logical = None
+        cores = []
+        try:
+            # Blocking interval is independent of HTTP handler thread; never use a first zero.
+            all_cores = ps.cpu_percent(interval=0.2, percpu=True)
+            cores = all_cores[:256]
+            if all_cores:
+                cpu = round(sum(all_cores) / len(all_cores), 1)
+            logical = ps.cpu_count()
+        except (ps.Error, OSError, NotImplementedError, AttributeError, RuntimeError, ValueError):
+            pass
+        try:
+            m = ps.virtual_memory()
+            memory = {"total": m.total, "available": m.available, "percent": m.percent}
+        except (ps.Error, OSError, NotImplementedError, AttributeError, RuntimeError, ValueError):
+            pass
+        try:
+            uptime = max(0, int(time.time() - ps.boot_time()))
+        except (ps.Error, OSError, NotImplementedError, AttributeError, RuntimeError, ValueError):
+            pass
+        try:
+            f = ps.cpu_freq()
+            if f and f.current > 0:
+                frequency = round(f.current)
+        except (ps.Error, OSError, NotImplementedError, AttributeError, RuntimeError, ValueError):
+            pass
+        rows, current = [], {}
+        count = denied = 0
+        now = time.monotonic()
+        try:
+            for proc in ps.process_iter(["pid", "name", "status", "create_time", "cpu_times", "memory_info"], ad_value=None):
+                count += 1
+                try:
+                    i = proc.info
+                    if not i["name"]:
+                        denied += 1
+                        continue
+                    key = (i["pid"], i["create_time"])
+                    usage = None
+                    if i["cpu_times"] is not None and i["create_time"] is not None:
+                        total = i["cpu_times"].user + i["cpu_times"].system
+                        current[key] = (now, total)
+                        old = self.previous.get(key)
+                        if old and logical and now > old[0] and total >= old[1]:
+                            usage = round(min(100, (total - old[1]) / (now - old[0]) / logical * 100), 1)
+                    rows.append({"pid": i["pid"], "name": i["name"][:160],
+                                 "state": i["status"] or None, "cpu": usage,
+                                 "rss": i["memory_info"].rss if i["memory_info"] else None,
+                                 "uptime": max(0, int(time.time() - i["create_time"])) if i["create_time"] else None})
+                except (ps.Error, OSError, KeyError):
+                    denied += 1
+        except (ps.Error, OSError, AttributeError, NotImplementedError):
+            denied += 1
+        self.previous = current
+        rows.sort(key=lambda r: (r["cpu"] or 0, r["rss"] or 0), reverse=True)
+        return {"version": 1, "at": int(time.time() * 1000), "platform": self.system,
+                "scope": "Permission-limited Android view" if self.android else "Local OS, account-visible processes",
+                "cpu": cpu, "cores": cores, "logical": logical, "mhz": frequency,
+                "uptime": uptime, "memory": memory, "process_count": count,
+                "denied": denied, "processes": rows[:500], "truncated": len(rows) > 500,
+                "services": self.services()}
+
+
 class Agent(ThreadingHTTPServer):
     """One scan at a time. Keep the short-lived pairing code in memory."""
     allow_reuse_address = False
     daemon_threads = True
 
-    def __init__(self, origin=SITE, port=PORT):
+    def __init__(self, origin=SITE, port=PORT, monitor=None):
         super().__init__((BIND, port), Handler)
         self.origin = origin
         self.code = secrets.token_urlsafe(18)
@@ -77,6 +203,9 @@ class Agent(ThreadingHTTPServer):
         self.lock = threading.Lock()
         self.active = None
         self.next_scan = 0.0
+        self.monitor = monitor
+        self.monitor_lock = threading.Lock()
+        self.next_monitor = 0.0
 
     def get_request(self):
         client, address = super().get_request()
@@ -147,6 +276,26 @@ class Handler(BaseHTTPRequestHandler):
                     return self.reply(400)
                 return self.reply(200, {"agent": "cybervision-local-v1",
                                         "seconds": max(0, int(agent.expires - time.monotonic()))})
+            if self.path == "/v1/monitor":
+                if data != {"authorized": True} or data.get("authorized") is not True:
+                    return self.reply(400)
+                if agent.monitor is None:
+                    return self.reply(403, {"error": "Monitoring is not enabled"})
+                if not agent.monitor_lock.acquire(blocking=False):
+                    return self.reply(429)
+                try:
+                    if time.monotonic() < agent.next_monitor:
+                        return self.reply(429)
+                    agent.next_monitor = time.monotonic() + 1
+                    try:
+                        result = agent.monitor.collect()
+                    except (OSError, RuntimeError, ValueError, NotImplementedError):
+                        return self.reply(503, {"error": "Monitoring data unavailable"})
+                    if time.monotonic() >= agent.expires:
+                        return self.reply(401)
+                    return self.reply(200, result)
+                finally:
+                    agent.monitor_lock.release()
             job = data.get("id")
             if not isinstance(job, str) or not re.fullmatch("[a-f0-9-]{36}", job):
                 return self.reply(400)
@@ -202,6 +351,8 @@ def main():
                               help="Pair only with cybervision-sepia.vercel.app.")
     origin_group.add_argument("--dev", action="store_true",
                         help="Pair only with local CYBERVISION development on 127.0.0.1:5173.")
+    parser.add_argument("--monitor", action="store_true",
+                        help="Explicitly enable read-only CPU, memory, process and service monitoring (requires psutil).")
     args = parser.parse_args()
     if args.report is not None:
         try:
@@ -214,13 +365,20 @@ def main():
             print(f"{port}/tcp {row['state']} {row['service'] or '-'} {row['ms']:.2f} ms", flush=True)
             time.sleep(INTERVAL)
         return
+    monitor = None
+    if args.monitor:
+        try:
+            import psutil
+            monitor = Monitor(psutil)
+        except (ImportError, OSError):
+            sys.exit("Monitoring requires psutil. Install with python -m pip install psutil; on restricted devices use Import report.")
     try:
-        agent = Agent("http://127.0.0.1:5173" if args.dev else VERCEL_SITE if args.vercel else SITE)
+        agent = Agent("http://127.0.0.1:5173" if args.dev else VERCEL_SITE if args.vercel else SITE, monitor=monitor)
     except OSError:
         sys.exit("Cannot start on 127.0.0.1:48731. Check whether the agent is already running.")
     with agent:
-        print(f"CYBERVISION | Local TCP checks on this device only\n"
-              f"Open {agent.origin}/#ports on this device. Choose Connect agent.\n"
+        print(f"CYBERVISION | Local checks on this device only\n"
+              f"Open {agent.origin}/#{'processes' if monitor else 'ports'} on this device. Choose Connect agent.\n"
               f"Private pairing code (30 minutes): {agent.code}\n"
               "Keep this window open. Press Ctrl+C to stop.", flush=True)
         agent.timeout = 0.5

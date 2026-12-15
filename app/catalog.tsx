@@ -32,8 +32,8 @@ export const tools = [
   {
     id: "processes",
     title: "Process & Services Monitor",
-    caption: "Review active tasks and services",
-    intro: "Watch this tab and import a snapshot from your device.",
+    caption: "Monitor local CPU, RAM and services",
+    intro: "Connect your device for real system readings or import a snapshot.",
     tags: "task processes services memory ram android",
   },
   {
