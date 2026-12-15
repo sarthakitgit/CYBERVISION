@@ -19,6 +19,7 @@ import {
   friendly,
   size,
 } from "../common";
+import LocalPermissionHelp from "./local-permission";
 import { pairAgent } from "../../lib/local-ports";
 import { readMonitor, type MonitorReading } from "../../lib/local-monitor";
 
@@ -177,7 +178,7 @@ export default function LocalMonitor() {
     if (!authorized || busy) return;
     const c = new AbortController();
     pending.current = c;
-    const timer = setTimeout(() => c.abort(), 12000);
+    const timer = setTimeout(() => c.abort(), 60000);
     setBusy(true);
     setError("");
     try {
@@ -198,7 +199,10 @@ export default function LocalMonitor() {
     } catch (e) {
       if (!c.signal.aborted)
         setError(friendly(e) + " Start the latest agent with --monitor.");
-      else setError("Connection timed out.");
+      else
+        setError(
+          "Connection timed out. If Chrome showed a permission prompt, allow local access and try again.",
+        );
     } finally {
       clearTimeout(timer);
       setBusy(false);
@@ -392,6 +396,7 @@ export default function LocalMonitor() {
                 below instead. No root required or recommended.
               </p>
             )}
+            <LocalPermissionHelp />
             <form
               onSubmit={(e) => {
                 e.preventDefault();
@@ -424,7 +429,7 @@ export default function LocalMonitor() {
                 disabled={!authorized || code.length !== 24 || busy}
               >
                 <Plug />
-                {busy ? "Connecting…" : "Connect agent"}
+                {busy ? "Waiting for local access…" : "Connect agent"}
               </button>
             </form>
             <p>

@@ -127,3 +127,14 @@ and imported reports. No root or disabling security protections is recommended.
 Missing metrics are shown as unavailable. Lists are capped at 500 entries.
 The charts retain at most 60 seconds of actual readings. Reports are local,
 and save/download only when requested; process names may be private.
+
+### Browser local network access
+
+Connect agent initiates the browser's own loopback permission request when supported.
+Allow local network/loopback access for CYBERVISION if prompted. Notifications are
+not required. The permission status is shown when the browser exposes it; older
+browsers may not provide this information. If a denied permission is reported,
+open the site's browser permissions and allow local access explicitly. The
+agent still binds to 127.0.0.1 only, requires the exact origin and private code,
+and no security settings should be disabled. Use report import if the browser
+cannot connect.

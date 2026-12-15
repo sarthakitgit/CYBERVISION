@@ -34,6 +34,38 @@ export function parsePorts(spec: string): number[] {
   return [...values];
 }
 
+// Chromium's permission name changed as loopback access was separated from LAN access.
+export type LocalPermission = PermissionState | "unavailable";
+export async function localPermission(
+  permissions?: Pick<Permissions, "query">,
+): Promise<LocalPermission> {
+  const api =
+    permissions ??
+    (typeof navigator !== "undefined" ? navigator.permissions : undefined);
+  if (!api?.query) return "unavailable";
+  for (const name of ["loopback-network", "local-network-access"]) {
+    try {
+      const status = await api.query({ name: name as PermissionName });
+      if (["granted", "denied", "prompt"].includes(status.state))
+        return status.state;
+    } catch {
+      /* Older browsers do not recognize this permission descriptor. */
+    }
+  }
+  return "unavailable";
+}
+type LoopbackRequestInit = RequestInit & { targetAddressSpace?: "loopback" };
+function loopbackOptions(): LoopbackRequestInit {
+  // Probe only the constructor, not the network. Old browser enum definitions
+  // can reject the new value. The literal 127.0.0.1 is still used in every case.
+  try {
+    const options: LoopbackRequestInit = { targetAddressSpace: "loopback" };
+    new Request(agentURL + "pair", options);
+    return options;
+  } catch {
+    return {};
+  }
+}
 export class AgentBusy extends Error {}
 export async function agentRequest(
   path: "pair" | "scan" | "stop" | "monitor",
@@ -46,7 +78,9 @@ export async function agentRequest(
   let res: Response;
   try {
     res = await fetch(agentURL + path, {
+      ...loopbackOptions(),
       method: "POST",
+      mode: "cors",
       credentials: "omit",
       redirect: "error",
       referrerPolicy: "no-referrer",
@@ -59,8 +93,19 @@ export async function agentRequest(
       signal,
     });
   } catch {
+    if (signal.aborted)
+      throw Error("Local connection timed out or was cancelled.");
+    const permission = await localPermission();
+    if (permission === "denied")
+      throw Error(
+        "Browser denied local network or loopback access. Open this site’s Chrome site settings, allow local access for CYBERVISION, and reconnect.",
+      );
+    if (permission === "prompt")
+      throw Error(
+        "Local network access was not granted. Choose Connect again and allow the browser’s local access prompt if shown.",
+      );
     throw Error(
-      "Cannot reach the local agent. Keep it running on this device and check browser permissions, or use Import report.",
+      "Cannot reach the local agent. Keep it running on this device, open CYBERVISION directly in Chrome, and check local network access in site settings. If no prompt is supported, use Import report.",
     );
   }
   if (res.status === 401)

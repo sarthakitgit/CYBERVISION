@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Check, Copy, Download, KeyRound, Plug, X } from "lucide-react";
 import { friendly, Notice } from "../common";
+import LocalPermissionHelp from "./local-permission";
 import { pairAgent } from "../../lib/local-ports";
 
 const platforms = ["Windows", "Mac / Linux", "Android"];
@@ -73,14 +74,14 @@ export default function PortSetup({
     pending.current = controller;
     setBusy(true);
     setError("");
-    const timer = setTimeout(() => controller.abort(), 30000);
+    const timer = setTimeout(() => controller.abort(), 60000);
     try {
       const seconds = await pairAgent(code.trim(), controller.signal);
       if (!controller.signal.aborted) onPair(code.trim(), seconds);
     } catch (e) {
       setError(
         controller.signal.aborted
-          ? "Connection timed out. Check the agent and try again."
+          ? "Connection timed out. Allow local access if prompted, check the agent and try again."
           : friendly(e),
       );
     } finally {
@@ -160,6 +161,7 @@ export default function PortSetup({
             The agent displays a private code valid for 30 minutes. Press Ctrl+C
             in the terminal to stop the agent.
           </p>
+          <LocalPermissionHelp />
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -188,7 +190,7 @@ export default function PortSetup({
             <Notice>{error}</Notice>
             <button className="primary" disabled={busy || !code.trim()}>
               {busy
-                ? "Connecting…"
+                ? "Waiting for local access…"
                 : scanAfter
                   ? "Connect & start scan"
                   : "Connect agent"}

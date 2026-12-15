@@ -1495,3 +1495,18 @@ summary {
     font-size: 1.5rem;
   }
 }
+
+.localPermissionInfo {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 12px;
+  margin: 12px 0;
+  background: var(--tint);
+}
+.localPermissionInfo p {
+  margin: 5px 0;
+  font-size: 0.9rem;
+}
+.localPermissionInfo details {
+  margin-top: 8px;
+}
