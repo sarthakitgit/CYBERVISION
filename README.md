@@ -130,7 +130,11 @@ and save/download only when requested; process names may be private.
 
 ### Browser local network access
 
-Connect agent initiates the browser's own loopback permission request when supported.
+Select **Request Local Network Access** in Port Scanner or Process & Services Monitor
+before entering the pairing code. This makes an unauthenticated request to the
+fixed loopback endpoint, allowing Chrome to show its own permission prompt. A
+401 response confirms the endpoint responded, but pairing is still required.
+Connect agent also initiates browser access when supported.
 Allow local network/loopback access for CYBERVISION if prompted. Notifications are
 not required. The permission status is shown when the browser exposes it; older
 browsers may not provide this information. If a denied permission is reported,

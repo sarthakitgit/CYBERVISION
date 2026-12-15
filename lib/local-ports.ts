@@ -66,6 +66,25 @@ function loopbackOptions(): LoopbackRequestInit {
     return {};
   }
 }
+// A user-initiated, unauthenticated request triggers the browser's own
+// permission flow. The existing agent must reject it with 401. No system
+// data or pairing code is requested, and an HTTP response is not pairing.
+export async function requestLocalAccess(signal: AbortSignal): Promise<void> {
+  const response = await fetch(agentURL + "pair", {
+    ...loopbackOptions(),
+    method: "POST",
+    mode: "cors",
+    credentials: "omit",
+    redirect: "error",
+    referrerPolicy: "no-referrer",
+    cache: "no-store",
+    headers: { "Content-Type": "application/json" },
+    body: "{}",
+    signal,
+  });
+  if (response.status !== 401)
+    throw Error("Unexpected local response. Start the CYBERVISION agent.");
+}
 export class AgentBusy extends Error {}
 export async function agentRequest(
   path: "pair" | "scan" | "stop" | "monitor",
