@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState, useRef, useContext } from "react";
-import { UploadCloud, FileCheck, Copy } from "lucide-react";
+import { UploadCloud, FileCheck } from "lucide-react";
 import {
   AppContext,
   Result,
@@ -12,10 +12,9 @@ import {
 } from "../common";
 
 export default function Files() {
-  const { log, notify } = useContext(AppContext);
+  const { log } = useContext(AppContext);
   const [result, setResult] = useState<Report>(),
-    [error, setError] = useState(""),
-    [compare, setCompare] = useState("");
+    [error, setError] = useState("");
   const [busy, setBusy] = useState(""),
     [progress, setProgress] = useState(0),
     [hover, setHover] = useState(false);
@@ -39,7 +38,6 @@ export default function Files() {
     stop();
     setResult(undefined);
     setError("");
-    setCompare("");
     setProgress(0);
     if (f.size > 200 * 1024 * 1024) {
       setError("Choose a file up to 200 MB.");
@@ -141,50 +139,9 @@ export default function Files() {
         <Notice>{error}</Notice>
       </section>
       {result && (
-        <>
-          <Result item={result}>
-            <p>
-              Signatures and strings are clues. They cannot rule out malware.
-              Use SHA-256 for comparisons.
-            </p>
-          </Result>
-          <section className="panel">
-            <h2>Verify a checksum</h2>
-            <div className="inline">
-              <div className="grow">
-                <input
-                  placeholder="Expected SHA-256"
-                  aria-label="Expected SHA-256"
-                  value={compare}
-                  onChange={(e) => setCompare(e.target.value)}
-                  autoComplete="off"
-                />
-              </div>
-              <button
-                onClick={async () => {
-                  try {
-                    await navigator.clipboard.writeText(result.rows["SHA-256"]);
-                    notify("SHA-256 copied");
-                  } catch {
-                    notify("Select the hash in the report to copy it.");
-                  }
-                }}
-              >
-                <Copy />
-                Copy SHA-256
-              </button>
-            </div>
-            {compare.trim() && (
-              <p role="status">
-                {!/^[a-f0-9]{64}$/i.test(compare.trim())
-                  ? "Enter 64 hexadecimal characters."
-                  : compare.trim().toLowerCase() === result.rows["SHA-256"]
-                    ? "SHA-256 matches."
-                    : "SHA-256 does not match."}
-              </p>
-            )}
-          </section>
-        </>
+        <Result item={result}>
+          <p>Signatures and strings are clues. They cannot rule out malware.</p>
+        </Result>
       )}
     </>
   );

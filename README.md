@@ -1,6 +1,6 @@
 # CYBERVISION
 
-CYBERVISION is a security dashboard for phones and computers. Look up IP addresses, inspect URLs, check password strength, verify file hashes, review port and process reports, analyze logs, and monitor browser performance in real time. Save reports locally or download them as JSON.
+CYBERVISION is a security dashboard for phones and computers. Look up IP addresses, inspect URLs, check password strength, calculate file hashes, review port and process reports, analyze logs, and monitor browser performance in real time. Save reports locally or download them as JSON.
 
 [Open the live dashboard](https://cybervision-sepia.vercel.app)
 
@@ -15,7 +15,7 @@ Press `/` or use the search field to find a tool by name, task, or file format.
 | Port Scanner | Pair the optional Python agent for local TCP checks, filter live results and save reports. You can also import an existing port table or listening-socket list. |
 | Password Checker | Estimate strength with zxcvbn, generate credentials with Web Crypto and optionally check a five-character hash prefix against Pwned Passwords. |
 | Process & Services Monitor | Pair the opt-in read-only agent for CPU, RAM, processes and available services, or import device reports. It cannot change other apps. |
-| File Analysis | Compute SHA-256, SHA-512, MD5, SHA-1, a four-word fingerprint and entropy. Compare a checksum and identify common file signatures. Files up to 200 MB are read in chunks. |
+| File Analysis | Compute SHA-256, SHA-512, MD5, SHA-1, a four-word fingerprint and entropy. Identify common file signatures. Files up to 200 MB are read in chunks. |
 | Real-Time Log Detection | Filter live app events or classify imported log lines. Follow a local text file in browsers that support the File System Access API. |
 | Real-Time System Monitoring | Measure round trips to this site, animation frames and browser heap where exposed. Import device snapshots for OS-level metrics. |
 
@@ -55,7 +55,7 @@ The public dashboard sends requests directly to the local agent. The agent requi
 
 ## Try it
 
-1. Open File Analysis and select a file you own. Compare the computed SHA-256 with the checksum from a trusted publisher.
+1. Open File Analysis and select a file you own. If needed, manually compare the reported SHA-256 with the checksum from a trusted publisher.
 2. In Real-Time Log Detection, paste the following three example events. The security entry records an allowed action.
    
    ```text
