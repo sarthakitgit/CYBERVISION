@@ -297,7 +297,7 @@ export function IpLookup() {
         </form>
         <p>
           {prefs.external
-            ? "Public addresses may be sent to IPWhois and ipapi.co. Domains use Google Public DNS. Location is an estimate."
+            ? "Location is approximate. Uses IPWhois, ipapi.co and Google DNS."
             : "Enable online lookups in Settings to use this tool."}
         </p>
         <Notice>{job.error}</Notice>

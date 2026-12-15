@@ -121,3 +121,26 @@ test(
     assert.ok(two.memory.available <= two.memory.total);
   },
 );
+
+test("snapshot import validates structure and size", async () => {
+  const { parseMonitorSnapshot } = await import("../lib/local-monitor.ts");
+  assert.deepEqual(parseMonitorSnapshot(JSON.stringify(valid)), valid);
+  assert.throws(() => parseMonitorSnapshot("x".repeat(1000001)), /size/);
+  assert.throws(() =>
+    parseMonitorSnapshot(JSON.stringify({ ...valid, at: 9e15 })),
+  );
+});
+test(
+  "offline CLI snapshot returns real local metrics without pairing",
+  { skip: !canRun },
+  () => {
+    const result = spawnSync(
+      python,
+      ["public/cybervision_agent.py", "--snapshot"],
+      { encoding: "utf8", timeout: 15000 },
+    );
+    assert.equal(result.status, 0, result.stderr);
+    const reading = validateMonitor(JSON.parse(result.stdout));
+    assert.ok(reading.memory.total > 0);
+  },
+);

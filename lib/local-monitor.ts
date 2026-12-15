@@ -52,7 +52,7 @@ export function validateMonitor(v: unknown): MonitorReading {
   if (
     !obj(v) ||
     v.version !== 1 ||
-    !num(v.at) ||
+    !num(v.at, 8.64e15) ||
     !str(v.platform) ||
     !str(v.scope) ||
     !optional(v.cpu, 100) ||
@@ -103,6 +103,10 @@ export function validateMonitor(v: unknown): MonitorReading {
     return fail();
   return v as unknown as MonitorReading;
 }
+export function parseMonitorSnapshot(raw: string): MonitorReading {
+  if (raw.length > 1000000) throw Error("Snapshot exceeds the allowed size.");
+  return validateMonitor(JSON.parse(raw));
+}
 export async function readMonitor(
   code: string,
   signal: AbortSignal,
@@ -111,7 +115,5 @@ export async function readMonitor(
   if (!authorized) throw Error("Confirm authorization to monitor this device.");
   const res = await agentRequest("monitor", code, { authorized: true }, signal);
   const raw = await res.text();
-  if (raw.length > 1000000)
-    throw Error("Monitoring response exceeds the allowed size.");
-  return validateMonitor(JSON.parse(raw));
+  return parseMonitorSnapshot(raw);
 }

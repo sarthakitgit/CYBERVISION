@@ -15,6 +15,9 @@ import {
   PanelTop,
   Database,
   Globe,
+  ArrowUpRight,
+  Terminal,
+  GitFork,
 } from "lucide-react";
 import { tools, nav, tool, ToolIcon } from "./catalog";
 import {
@@ -81,7 +84,11 @@ function SearchBox({
         !e.ctrlKey &&
         !e.altKey &&
         !e.metaKey &&
-        !(e.target instanceof HTMLInputElement)
+        !(
+          e.target instanceof HTMLElement &&
+          (e.target.matches("input, textarea, select") ||
+            e.target.isContentEditable)
+        )
       ) {
         e.preventDefault();
         ref.current?.focus();
@@ -121,6 +128,7 @@ function SearchBox({
   );
 }
 function Dashboard() {
+  const { reports } = useContext(AppContext);
   const [query, setQuery] = useState("");
   const shown = tools.filter((t) =>
     [t.title, t.tags, t.caption]
@@ -130,19 +138,37 @@ function Dashboard() {
   );
   return (
     <main className="wrap home">
+      <h1 className="dashboardTitle">Main Dashboard</h1>
       <section className="hero">
         <div>
-          <h1>Main Dashboard</h1>
-          <p>Security tools for your network, files, and device.</p>
+          <h2>Inspect. Understand. Protect.</h2>
+          <p>Security tools for your network, files and device.</p>
+          <a className="button heroAction" href="#ip">
+            IP lookup <ArrowUpRight size={17} />
+          </a>
         </div>
-        <img
-          alt=""
-          aria-hidden="true"
-          src="/guardian.svg"
-          width="560"
-          height="210"
-        />
+        <ShieldCheck className="heroShield" aria-hidden="true" />
       </section>
+      <div className="dashboardStats">
+        <a href="#dashboard">
+          <span>
+            <PanelTop size={18} /> Tools available
+          </span>
+          <strong>{tools.length}</strong>
+        </a>
+        <a href="#reports">
+          <span>
+            <History size={18} /> Saved reports
+          </span>
+          <strong>{reports.length}</strong>
+        </a>
+        <a href="#processes">
+          <span>
+            <Terminal size={18} /> Local agent
+          </span>
+          <strong className="compactStat">Connect</strong>
+        </a>
+      </div>
       <div className="sectionBar">
         <h2>Tools</h2>
         <SearchBox value={query} change={setQuery} placeholder="Search tools" />
@@ -153,6 +179,7 @@ function Dashboard() {
             <span className="iconSquare">
               <ToolIcon id={t.id} />
             </span>
+            <ArrowUpRight className="tileArrow" size={16} aria-hidden="true" />
             <h3>{t.title}</h3>
             <p>{t.caption}</p>
           </a>
@@ -168,21 +195,35 @@ function Dashboard() {
     </main>
   );
 }
+function localDate(value: string) {
+  const dt = new Date(value);
+  if (Number.isNaN(dt.getTime())) return "";
+  return [
+    dt.getFullYear(),
+    String(dt.getMonth() + 1).padStart(2, "0"),
+    String(dt.getDate()).padStart(2, "0"),
+  ].join("-");
+}
 function Reports({ remove }: { remove: (id: string) => void }) {
   const { reports, prefs } = useContext(AppContext);
   const [query, setQuery] = useState(""),
     [opened, setOpened] = useState(""),
-    [ask, setAsk] = useState("");
-  const shown = reports.filter((r) =>
-    (
-      tool(r.type)?.title +
-      " " +
-      r.title +
-      " " +
-      Object.values(r.rows).join(" ")
-    )
-      .toLowerCase()
-      .includes(query.toLowerCase().trim()),
+    [ask, setAsk] = useState(""),
+    [category, setCategory] = useState("all"),
+    [date, setDate] = useState("");
+  const shown = reports.filter(
+    (r) =>
+      (category === "all" || r.type === category) &&
+      (!date || localDate(r.date) === date) &&
+      (
+        tool(r.type)?.title +
+        " " +
+        r.title +
+        " " +
+        Object.values(r.rows).join(" ")
+      )
+        .toLowerCase()
+        .includes(query.toLowerCase().trim()),
   );
   return (
     <>
@@ -190,18 +231,15 @@ function Reports({ remove }: { remove: (id: string) => void }) {
         <h1>Reports History</h1>
         <p>
           {prefs.remember
-            ? "Saved on this browser only."
-            : "New reports are kept in this tab until you reload."}{" "}
-          Download a copy to keep it.
+            ? "Saved on this browser."
+            : "New reports stay in this tab."}
         </p>
       </div>
       {!reports.length ? (
         <section className="panel empty">
           <History size={40} />
           <h2>No saved reports</h2>
-          <p>
-            Choose “Save report” after running a tool to see the results here.
-          </p>
+          <p>Save a result from any tool.</p>
           <a className="button primary" href="#dashboard">
             Explore tools
           </a>
@@ -219,10 +257,45 @@ function Reports({ remove }: { remove: (id: string) => void }) {
               disabled={!shown.length}
             >
               <Download />
-              Download {query ? "results" : "all"}
+              Download {query || category !== "all" || date ? "results" : "all"}
             </button>
           </div>
-          {!shown.length && <p>No reports match this search.</p>}
+          <div className="reportFilters">
+            <label>
+              Module
+              <select
+                value={category}
+                onChange={(e) => setCategory(e.target.value)}
+              >
+                <option value="all">All modules</option>
+                {tools.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.title}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Date
+              <input
+                type="date"
+                value={date}
+                onChange={(e) => setDate(e.target.value)}
+              />
+            </label>
+            {(category !== "all" || date || query) && (
+              <button
+                onClick={() => {
+                  setCategory("all");
+                  setDate("");
+                  setQuery("");
+                }}
+              >
+                Clear filters
+              </button>
+            )}
+          </div>
+          {!shown.length && <p>No matching reports.</p>}
           {shown.map((r) => (
             <article className="saved" key={r.id}>
               <button
@@ -303,14 +376,12 @@ function SettingsPage({
     <>
       <div className="pageHeading">
         <h1>Settings</h1>
-        <p>Preferences apply to this browser.</p>
       </div>
       <section className="panel">
         <h2>Monitoring</h2>
         <label className="setting">
           <div>
             <strong>Refresh interval</strong>
-            <p>How often live performance readings update.</p>
           </div>
           <select
             value={prefs.refresh}
@@ -331,12 +402,12 @@ function SettingsPage({
         {setting(
           "external",
           "Online lookups",
-          "Allow IP, DNS, public URL records and optional breach checks. These run only when requested.",
+          "IP, DNS, public records and optional breach checks.",
         )}
         {setting(
           "remember",
           "Keep saved reports",
-          "Store reports you save on this browser. Turning this off keeps existing reports until deleted.",
+          "Keep new reports in this browser after reload.",
         )}
         <div className="setting">
           <div>
@@ -344,7 +415,7 @@ function SettingsPage({
               {reports.length} saved{" "}
               {reports.length === 1 ? "report" : "reports"}
             </strong>
-            <p>Anyone using this browser profile can view them.</p>
+            <p>Visible to users of this browser profile.</p>
           </div>
           <button
             className="danger"
@@ -379,58 +450,84 @@ function About() {
     <>
       <div className="pageHeading">
         <h1>About CYBERVISION</h1>
-        <p>A collection of eight security tools for phones and computers.</p>
+        <p>Version 3.0 · Security &amp; IT diagnostics</p>
       </div>
+      <section className="panel">
+        <div className="aboutIdentity">
+          <img src="/favicon.svg" alt="" width="56" height="56" />
+          <div>
+            <h2>CYBERVISION 3.0</h2>
+            <p>Developed by Sarthak Bijam</p>
+          </div>
+        </div>
+        <div className="actions">
+          <a
+            className="button"
+            href="https://github.com/sarthakitgit/CYBERVISION"
+            target="_blank"
+            rel="noreferrer"
+          >
+            <GitFork /> GitHub
+          </a>
+          <a className="button" href="https://cybervision-sepia.vercel.app">
+            <Globe /> Website
+          </a>
+        </div>
+      </section>
       <section className="panel explain">
-        <h2>
-          <LockKeyhole />
-          Private inputs
-        </h2>
-        <p>
-          Files, passwords and imported logs are processed on your device. Only
-          a five-character hash prefix goes to Have I Been Pwned if you choose a
-          breach check. Passwords never appear in reports.
-        </p>
-        <h2>
-          <Globe />
-          Online checks
-        </h2>
-        <p>
-          IP lookups use network metadata, IPWhois or ipapi.co. Public domain
-          lookups use Google Public DNS. You can request an existing public
-          record from urlscan.io. No new scan is submitted. Provider coverage
-          varies.
-        </p>
-        <h2>
-          <PanelTop />
-          Device access
-        </h2>
-        <p>
-          Browser charts measure this tab. Process &amp; Services Monitor can
-          pair with the optional read-only local agent for actual OS readings or
-          import a device report. Port Scanner can read a report or pair with
-          the optional Python agent for TCP checks on this device (127.0.0.1).
-          Monitoring requires explicit --monitor activation and supported
-          permissions. Pairing ends when you leave the tool. Stop the agent in
-          your terminal with Ctrl+C.
-        </p>
-        <h2>
-          <Database />
-          Local reports
-        </h2>
-        <p>
-          Use Save report to keep a result in this browser. Reports can include
-          addresses, filenames and process details. Review them before sharing.
-          Clearing site data removes local reports.
-        </p>
-        <h2>
-          <ShieldCheck />
-          Reading results
-        </h2>
-        <p>
-          A hash identifies content. A pattern match highlights something worth
-          checking. Neither can establish whether a file or link is safe.
-        </p>
+        <details>
+          <summary>Privacy, data sources and device access</summary>
+          <h2>
+            <LockKeyhole />
+            Private inputs
+          </h2>
+          <p>
+            Files, passwords and imported logs are processed on your device.
+            Only a five-character hash prefix goes to Have I Been Pwned if you
+            choose a breach check. Passwords never appear in reports.
+          </p>
+          <h2>
+            <Globe />
+            Online checks
+          </h2>
+          <p>
+            IP lookups use network metadata, IPWhois or ipapi.co. Public domain
+            lookups use Google Public DNS. You can request an existing public
+            record from urlscan.io. No new scan is submitted. Provider coverage
+            varies.
+          </p>
+          <h2>
+            <PanelTop />
+            Device access
+          </h2>
+          <p>
+            Browser charts measure this tab. Process &amp; Services Monitor can
+            pair with the optional read-only local agent for actual OS readings
+            or import a device report. Port Scanner can read a report or pair
+            with the optional Python agent for TCP checks on this device
+            (127.0.0.1). Monitoring requires explicit --monitor activation and
+            supported permissions. Pairing ends when you leave the tool. Stop
+            the agent in your terminal with Ctrl+C.
+          </p>
+          <h2>
+            <Database />
+            Local reports
+          </h2>
+          <p>
+            Use Save report to keep a result in this browser. Reports can
+            include addresses, filenames and process details. Review them before
+            sharing. Clearing site data removes local reports.
+          </p>
+          <h2>
+            <ShieldCheck />
+            Reading results
+          </h2>
+          <p>
+            A hash identifies content. A pattern match highlights something
+            worth checking. Neither can establish whether a file or link is
+            safe.
+          </p>
+        </details>
       </section>
     </>
   );
@@ -566,8 +663,56 @@ export default function Page() {
       }}
     >
       <div className={"app" + (prefs.dark ? " dark" : "")}>
+        <aside className="desktopSidebar">
+          <a className="brand" href="#dashboard" aria-label="CYBERVISION home">
+            <img src="/favicon.svg" alt="" width="32" height="34" />
+            <span>
+              CYBER<b>VISION</b>
+            </span>
+          </a>
+          <a
+            className="sideLink"
+            href="#dashboard"
+            aria-current={route === "dashboard" ? "page" : undefined}
+          >
+            <PanelTop size={19} /> Dashboard
+          </a>
+          <span className="sideLabel">Tools</span>
+          {tools.map((t) => (
+            <a
+              key={t.id}
+              className="sideLink"
+              href={"#" + t.id}
+              aria-current={route === t.id ? "page" : undefined}
+            >
+              <ToolIcon id={t.id} />
+              <span>{t.title}</span>
+            </a>
+          ))}
+          <span className="sideLabel">Workspace</span>
+          {nav
+            .filter((n) => n.id !== "dashboard")
+            .map((n) => (
+              <a
+                key={n.id}
+                className="sideLink"
+                href={"#" + n.id}
+                aria-current={route === n.id ? "page" : undefined}
+              >
+                <n.icon size={19} />
+                {n.title}
+              </a>
+            ))}
+          <span className="sideVersion">Version 3.0</span>
+        </aside>
         <header>
           <div className="wrap headerInner">
+            <div className="desktopCrumb">
+              Workspace <ChevronLeft className="crumbArrow" size={16} />{" "}
+              <strong>
+                {current?.title || nav.find((n) => n.id === route)?.title}
+              </strong>
+            </div>
             <a
               href="#dashboard"
               aria-label="CYBERVISION home"
@@ -616,7 +761,7 @@ export default function Page() {
                   </span>
                   <div>
                     <h1>{current.title}</h1>
-                    <p>{current.intro}</p>
+                    <p>{current.caption}</p>
                   </div>
                 </div>
                 <Tool />

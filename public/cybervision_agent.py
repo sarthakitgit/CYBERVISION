@@ -353,7 +353,10 @@ def main():
                         help="Pair only with local CYBERVISION development on 127.0.0.1:5173.")
     parser.add_argument("--monitor", action="store_true",
                         help="Explicitly enable read-only CPU, memory, process and service monitoring (requires psutil).")
+    parser.add_argument("--snapshot", action="store_true", help="Print one read-only JSON device snapshot without starting a server (requires psutil).")
     args = parser.parse_args()
+    if args.snapshot and (args.monitor or args.report is not None):
+        parser.error("--snapshot cannot be combined with --monitor or --report")
     if args.report is not None:
         try:
             ports = parse_ports(args.report)
@@ -366,12 +369,15 @@ def main():
             time.sleep(INTERVAL)
         return
     monitor = None
-    if args.monitor:
+    if args.monitor or args.snapshot:
         try:
             import psutil
             monitor = Monitor(psutil)
         except (ImportError, OSError):
             sys.exit("Monitoring requires psutil. Install with python -m pip install psutil; on restricted devices use Import report.")
+    if args.snapshot:
+        print(json.dumps(monitor.collect()), flush=True)
+        return
     try:
         agent = Agent("http://127.0.0.1:5173" if args.dev else VERCEL_SITE if args.vercel else SITE, monitor=monitor)
     except OSError:

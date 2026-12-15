@@ -2,6 +2,12 @@ import { md5, sha1 } from "@noble/hashes/legacy.js";
 import { sha256, sha512 } from "@noble/hashes/sha2.js";
 import { bytesToHex } from "@noble/hashes/utils.js";
 import { words } from "./words.ts";
+import {
+  doubleExtension,
+  executableMetadata,
+  headerHex,
+  zipMetadata,
+} from "./file-inspection.ts";
 
 type Kind = [string, string, string];
 export function kind(b: Uint8Array): Kind {
@@ -117,6 +123,12 @@ export async function fingerprint(
   const extension = file.name.includes(".")
     ? file.name.split(".").pop()?.toLowerCase() || ""
     : "";
+  if (aborted()) throw Error("Cancelled");
+  const metadata = {
+    ...(await executableMetadata(file, prefix)),
+    ...(mime === "application/zip" ? await zipMetadata(file) : {}),
+  };
+  if (aborted()) throw Error("Cancelled");
   return {
     "File name": file.name,
     Size: file.size.toLocaleString() + " bytes",
@@ -130,6 +142,9 @@ export async function fingerprint(
         : exts.split(" ").includes(extension)
           ? "Consistent with signature"
           : "Different from expected type",
+    "Double extension": doubleExtension(file.name),
+    ...metadata,
+    "Header hex (first 64 bytes)": headerHex(prefix),
     "Magic bytes":
       bytesToHex(prefix.slice(0, 12)).toUpperCase().match(/../g)?.join(" ") ||
       "Empty",

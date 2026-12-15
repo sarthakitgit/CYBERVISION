@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState, useRef, useContext } from "react";
-import { UploadCloud, FileCheck } from "lucide-react";
+import { UploadCloud, FileCheck, Copy } from "lucide-react";
 import {
   AppContext,
   Result,
@@ -12,9 +12,10 @@ import {
 } from "../common";
 
 export default function Files() {
-  const { log } = useContext(AppContext);
+  const { log, notify } = useContext(AppContext);
   const [result, setResult] = useState<Report>(),
     [error, setError] = useState("");
+  const [header, setHeader] = useState("");
   const [busy, setBusy] = useState(""),
     [progress, setProgress] = useState(0),
     [hover, setHover] = useState(false);
@@ -37,6 +38,7 @@ export default function Files() {
   function check(f: File) {
     stop();
     setResult(undefined);
+    setHeader("");
     setError("");
     setProgress(0);
     if (f.size > 200 * 1024 * 1024) {
@@ -47,7 +49,9 @@ export default function Files() {
     const id = gen.current;
     function finish(rows: Rows) {
       if (id !== gen.current) return;
-      setResult(report("files", "File details", rows));
+      const { "Header hex (first 64 bytes)": preview, ...details } = rows;
+      setHeader(preview || "");
+      setResult(report("files", "File details", details));
       log("File analysis complete");
       stop();
     }
@@ -139,9 +143,61 @@ export default function Files() {
         <Notice>{error}</Notice>
       </section>
       {result && (
-        <Result item={result}>
-          <p>Signatures and strings are clues. They cannot rule out malware.</p>
-        </Result>
+        <>
+          <div className="fileSummary">
+            <section className="panel">
+              <span className="muted">Detected type</span>
+              <h2>{result.rows["Detected type"]}</h2>
+              <small>{result.rows["Extension check"]}</small>
+            </section>
+            <section className="panel">
+              <span className="muted">Entropy</span>
+              <h2>{result.rows.Entropy}</h2>
+              <small>Compression or encryption can raise entropy.</small>
+            </section>
+          </div>
+          <Result item={result}>
+            <p>Static findings are not a malware verdict.</p>
+            <details className="hashActions">
+              <summary>Copy a fingerprint</summary>
+              <div className="actions">
+                {[
+                  "SHA-256",
+                  "SHA-512",
+                  "SHA-1",
+                  "MD5",
+                  "Humanhash (SHA-256)",
+                ].map((key) => (
+                  <button
+                    key={key}
+                    onClick={async () => {
+                      try {
+                        await navigator.clipboard.writeText(result.rows[key]);
+                        notify(key + " copied");
+                      } catch {
+                        notify(
+                          "Clipboard unavailable. Select the hash or download the report.",
+                        );
+                      }
+                    }}
+                  >
+                    <Copy />
+                    {key}
+                  </button>
+                ))}
+              </div>
+            </details>
+          </Result>
+          <section className="panel">
+            <details>
+              <summary>Hex viewer · first 64 bytes</summary>
+              <pre className="hexPreview">{header}</pre>
+              <p className="hint">
+                Header bytes are not included in saved reports.
+              </p>
+            </details>
+          </section>
+        </>
       )}
     </>
   );

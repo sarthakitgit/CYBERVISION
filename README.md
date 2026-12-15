@@ -1,4 +1,4 @@
-# CYBERVISION
+# CYBERVISION 3.0
 
 CYBERVISION is a security dashboard for phones and computers. Look up IP addresses, inspect URLs, check password strength, calculate file hashes, review port and process reports, analyze logs, and monitor browser performance in real time. Save reports locally or download them as JSON.
 
@@ -142,3 +142,7 @@ open the site's browser permissions and allow local access explicitly. The
 agent still binds to 127.0.0.1 only, requires the exact origin and private code,
 and no security settings should be disabled. Use report import if the browser
 cannot connect.
+
+### Offline device snapshot
+
+After installing psutil, run `python cybervision_agent.py --snapshot > cybervision_snapshot.json` (use `py` on Windows or `python3` on macOS/Linux). Open Process & Services Monitor → Import snapshot and select the JSON file. No local network permission or server is needed. This is a recorded sample, not live monitoring. Restricted Android devices can instead import text from top, ps and free. File Analysis also inspects bounded executable headers and ZIP metadata without executing or extracting files.

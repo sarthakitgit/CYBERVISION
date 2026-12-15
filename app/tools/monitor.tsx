@@ -33,9 +33,8 @@ export function PortImport() {
         }}
       >
         <p>
-          Paste text from an existing report or open a local file up to 2 MB.
-          Supported formats include port tables, CSV and listening socket lists.
-          Importing a report makes no network requests.
+          Paste a port table, CSV or socket list (2 MB max). No network
+          requests.
         </p>
       </ImportBox>
       {item && (
@@ -72,10 +71,7 @@ function SnapshotPanel({ system = false }: { system?: boolean }) {
           log("Device snapshot analyzed");
         }}
       >
-        <p>
-          Paste a report or open plain text up to 2 MB. The snapshot shows
-          recorded values and cannot control apps on the device.
-        </p>
+        <p>Paste text or open a file (2 MB max). Recorded values, not live.</p>
         <details>
           <summary>Supported device reports</summary>
           <p>

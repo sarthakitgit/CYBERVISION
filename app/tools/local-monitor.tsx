@@ -21,7 +21,11 @@ import {
 } from "../common";
 import LocalPermissionHelp from "./local-permission";
 import { pairAgent } from "../../lib/local-ports";
-import { readMonitor, type MonitorReading } from "../../lib/local-monitor";
+import {
+  readMonitor,
+  parseMonitorSnapshot,
+  type MonitorReading,
+} from "../../lib/local-monitor";
 
 const pct = (v: number | null) =>
   v === null ? "Unavailable" : v.toFixed(1) + "%";
@@ -127,6 +131,7 @@ export default function LocalMonitor() {
     [error, setError] = useState("");
   const [reading, setReading] = useState<MonitorReading>(),
     [points, setPoints] = useState<Point[]>([]);
+  const [imported, setImported] = useState(false);
   const [paused, setPaused] = useState(false),
     [tab, setTab] = useState<"Processes" | "Services">("Processes");
   const [query, setQuery] = useState(""),
@@ -165,7 +170,27 @@ export default function LocalMonitor() {
   const launch = [python, "cybervision_agent.py", flag, "--monitor"]
     .filter(Boolean)
     .join(" ");
+  async function importSnapshot(file: File) {
+    if (busy || session) return;
+    setBusy(true);
+    setError("");
+    try {
+      if (file.size > 1000000)
+        throw Error("Snapshot exceeds the allowed size.");
+      const value = parseMonitorSnapshot(await file.text());
+      setReading(value);
+      setPoints([
+        { at: value.at, cpu: value.cpu, memory: value.memory?.percent ?? null },
+      ]);
+      setImported(true);
+    } catch (e) {
+      setError(friendly(e));
+    } finally {
+      setBusy(false);
+    }
+  }
   function disconnect() {
+    setImported(false);
     pending.current?.abort();
     setSession("");
     setCode("");
@@ -194,6 +219,7 @@ export default function LocalMonitor() {
           memory: reading.memory?.percent ?? null,
         },
       ]);
+      setImported(false);
       setSession(token);
       setCode("");
     } catch (e) {
@@ -279,7 +305,9 @@ export default function LocalMonitor() {
             "processes",
             "Local device snapshot",
             {
-              Source: "Authorized local agent",
+              Source: imported
+                ? "Imported local snapshot"
+                : "Authorized local agent",
               Platform: reading.platform,
               Scope: reading.scope,
               "Recorded at": new Date(reading.at).toLocaleString(),
@@ -317,7 +345,7 @@ export default function LocalMonitor() {
                 ],
           )
         : undefined,
-    [reading, rows, tab, query],
+    [reading, rows, tab, query, imported],
   );
   return (
     <>
@@ -327,7 +355,13 @@ export default function LocalMonitor() {
             <Activity size={20} /> Local device monitoring
           </h2>
           <span className={session && !paused ? "live" : "muted"}>
-            {session ? (paused ? "Paused" : "Live") : "Disconnected"}
+            {session
+              ? paused
+                ? "Paused"
+                : "Live"
+              : imported
+                ? "Snapshot"
+                : "Disconnected"}
           </span>
         </div>
         {!session && (
@@ -418,6 +452,52 @@ export default function LocalMonitor() {
               </button>
             </form>
             <p>Keep the agent running. Allow local access if prompted.</p>
+            <details>
+              <summary>Import snapshot (no connection needed)</summary>
+              <div className="portCommand">
+                <code>
+                  {python} cybervision_agent.py --snapshot &gt;
+                  cybervision_snapshot.json
+                </code>
+                <button
+                  className="plain"
+                  aria-label="Copy snapshot command"
+                  onClick={async () => {
+                    try {
+                      await navigator.clipboard.writeText(
+                        python +
+                          " cybervision_agent.py --snapshot > cybervision_snapshot.json",
+                      );
+                      notify("Command copied");
+                    } catch {
+                      notify("Select and copy the command manually.");
+                    }
+                  }}
+                >
+                  <Copy />
+                </button>
+              </div>
+              <label>
+                Open snapshot file{" "}
+                <input
+                  type="file"
+                  accept=".json,application/json"
+                  disabled={busy}
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    e.target.value = "";
+                    if (file) void importSnapshot(file);
+                  }}
+                />
+              </label>
+              {platform === "Android" && (
+                <p>
+                  If psutil is unavailable, run{" "}
+                  <code>top -b -n 1; ps aux; free -h</code> and paste the output
+                  into Import report below.
+                </p>
+              )}
+            </details>
             <details>
               <summary>Connection help</summary>
               {platform === "Android" && (

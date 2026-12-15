@@ -191,9 +191,9 @@ export default function Password() {
         <Notice>{error}</Notice>
         <p>
           {prefs.external
-            ? "Only when you select the breach check, the first five characters of the SHA-1 hash go to Have I Been Pwned. The password stays here."
+            ? "Breach check shares only a 5-character hash prefix with Have I Been Pwned."
             : "Online breach checks are off in Settings."}{" "}
-          Nothing from this tool is saved in reports.
+          Passwords are never saved.
         </p>
       </section>
       <section className="panel">
@@ -228,10 +228,6 @@ export default function Password() {
             Generate passphrase
           </button>
         </div>
-        <p>
-          A new password or ten-word passphrase replaces the value above and is
-          shown on screen.
-        </p>
       </section>
     </>
   );

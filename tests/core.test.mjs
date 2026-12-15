@@ -227,3 +227,42 @@ test("unavailable providers leave fields unconfirmed", async (t) => {
   assert.equal(page.records, null);
   assert.deepEqual(page.addresses, []);
 });
+
+test("bounded executable metadata and double extensions", async () => {
+  const elf = Buffer.alloc(64);
+  elf.set([0x7f, 0x45, 0x4c, 0x46, 2, 1]);
+  elf.writeUInt16LE(62, 18);
+  const result = await fingerprint(new File([elf], "notes.pdf.exe"), () => {});
+  assert.equal(result.Architecture, "x86-64");
+  assert.match(result["Header hex (first 64 bytes)"], /7F 45 4C 46/);
+  const pe = Buffer.alloc(128);
+  pe.set([0x4d, 0x5a]);
+  pe.writeUInt32LE(64, 60);
+  pe.set([0x50, 0x45, 0, 0], 64);
+  pe.writeUInt16LE(0x8664, 68);
+  assert.equal(
+    (await fingerprint(new File([pe], "test.exe"), () => {})).Architecture,
+    "x86-64",
+  );
+});
+
+test("ZIP metadata identifies path and executable name warnings without extraction", async () => {
+  const { zipMetadata } = await import("../lib/file-inspection.ts");
+  const name = Buffer.from("../test.exe");
+  const central = Buffer.alloc(46 + name.length);
+  central.writeUInt32LE(0x02014b50, 0);
+  central.writeUInt16LE(name.length, 28);
+  name.copy(central, 46);
+  const end = Buffer.alloc(22);
+  end.writeUInt32LE(0x06054b50, 0);
+  end.writeUInt16LE(1, 8);
+  end.writeUInt16LE(1, 10);
+  end.writeUInt32LE(central.length, 12);
+  const result = await zipMetadata(new File([central, end], "test.zip"));
+  assert.equal(result["ZIP path warnings"], "1");
+  assert.equal(result["ZIP executable/script names"], "1");
+  assert.match(
+    (await zipMetadata(new File([end], "bad.zip")))["ZIP inventory"],
+    /Unavailable/,
+  );
+});
