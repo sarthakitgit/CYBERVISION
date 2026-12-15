@@ -332,11 +332,7 @@ export default function LocalMonitor() {
         </div>
         {!session && (
           <div className="monitorConnect">
-            <p>
-              Connect the read-only agent on this device to see actual CPU,
-              memory, processes and supported services. No data is sent to
-              Vercel.
-            </p>
+            <p>Read-only monitoring. Device metrics stay local.</p>
             <div
               className="portSwitch"
               role="group"
@@ -366,10 +362,7 @@ export default function LocalMonitor() {
                 View source
               </a>
             </div>
-            <p>
-              Python 3.9+ required. Install the monitoring dependency, then
-              start the agent in the download folder.
-            </p>
+            <p>Python 3.9+ · Run in the download folder:</p>
             {[install, launch].map((c) => (
               <div className="portCommand" key={c}>
                 <code>{c}</code>
@@ -389,14 +382,6 @@ export default function LocalMonitor() {
                 </button>
               </div>
             ))}
-            {platform === "Android" && (
-              <p>
-                Termux access varies by Android version; psutil installation and
-                service enumeration may be unavailable. Use the report import
-                below instead. No root required or recommended.
-              </p>
-            )}
-            <LocalPermissionHelp />
             <form
               onSubmit={(e) => {
                 e.preventDefault();
@@ -432,10 +417,21 @@ export default function LocalMonitor() {
                 {busy ? "Waiting for local access…" : "Connect agent"}
               </button>
             </form>
-            <p>
-              Keep the terminal open. If your browser blocks the connection, use
-              Import snapshot below; do not disable browser protections.
-            </p>
+            <p>Keep the agent running. Allow local access if prompted.</p>
+            <details>
+              <summary>Connection help</summary>
+              {platform === "Android" && (
+                <p>
+                  Android may restrict process and service visibility. If psutil
+                  is unavailable, use the snapshot import below. No root needed.
+                </p>
+              )}
+              <LocalPermissionHelp />
+              <p>
+                If the browser cannot connect, import a snapshot below. Do not
+                disable browser security.
+              </p>
+            </details>
           </div>
         )}
         <Notice>{error}</Notice>
@@ -636,12 +632,17 @@ export default function LocalMonitor() {
             {tab === "Processes" ? (
               <>
                 <p>
-                  {reading.denied} unreadable process entries ·{" "}
-                  {reading.truncated ? "Top 500 rows returned · " : ""}CPU is
-                  normalized to total system capacity. First process CPU sample
-                  may be unavailable. RAM is resident memory (RSS); shared pages
-                  may be counted more than once.
+                  {reading.denied} unreadable process entries
+                  {reading.truncated ? " · Top 500 rows returned" : ""}
                 </p>
+                <details>
+                  <summary>About readings</summary>
+                  <p>
+                    CPU is normalized to total system capacity; the first sample
+                    may be unavailable. RAM is RSS, which can count shared pages
+                    more than once.
+                  </p>
+                </details>
                 <div className="monitorTable">
                   <table>
                     <thead>
