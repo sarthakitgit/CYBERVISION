@@ -146,3 +146,7 @@ cannot connect.
 ### Offline device snapshot
 
 After installing psutil, run `python cybervision_agent.py --snapshot > cybervision_snapshot.json` (use `py` on Windows or `python3` on macOS/Linux). Open Process & Services Monitor → Import snapshot and select the JSON file. No local network permission or server is needed. This is a recorded sample, not live monitoring. Restricted Android devices can instead import text from top, ps and free. File Analysis also inspects bounded executable headers and ZIP metadata without executing or extracting files.
+
+### Ultra-Minimal interface
+
+The dashboard uses a searchable tool grid and a local report count. Diagnostics use side-by-side input and result panels on desktop, stacked panels on phones, and a direct mobile tool menu. Port scans require pairing before Start scan becomes available. Existing diagnostics, read-only monitoring, report imports and downloads remain available.

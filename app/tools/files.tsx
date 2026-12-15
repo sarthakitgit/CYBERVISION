@@ -92,58 +92,58 @@ export default function Files() {
     }
   }
   return (
-    <>
-      <section className="panel">
-        <div
-          className={"drop" + (hover ? " hover" : "")}
-          onDragOver={(e) => {
-            e.preventDefault();
-            setHover(true);
-          }}
-          onDragLeave={() => setHover(false)}
-          onDrop={(e) => {
-            e.preventDefault();
-            setHover(false);
-            const f = e.dataTransfer.files[0];
-            if (f) check(f);
-          }}
-        >
-          <input
-            hidden
-            type="file"
-            ref={picker}
-            onChange={(e) => {
-              const f = e.target.files?.[0];
-              e.target.value = "";
+    <div className="splitWorkspace fileWorkspace">
+      <div className="workspaceColumn">
+        <section className="panel">
+          <div
+            className={"drop" + (hover ? " hover" : "")}
+            onDragOver={(e) => {
+              e.preventDefault();
+              setHover(true);
+            }}
+            onDragLeave={() => setHover(false)}
+            onDrop={(e) => {
+              e.preventDefault();
+              setHover(false);
+              const f = e.dataTransfer.files[0];
               if (f) check(f);
             }}
-          />
-          {busy ? (
-            <>
-              <FileCheck />
-              <strong>{busy}</strong>
-              <progress value={progress} max={100} />
-              <p>Reading file · {progress}%</p>
-              <button onClick={stop}>Cancel</button>
-            </>
-          ) : (
-            <>
-              <UploadCloud />
-              <h2>Drop a file here</h2>
-              <p>Up to 200 MB · Processed locally</p>
-              <button
-                className="primary"
-                onClick={() => picker.current?.click()}
-              >
-                Choose file
-              </button>
-            </>
-          )}
-        </div>
-        <Notice>{error}</Notice>
-      </section>
-      {result && (
-        <>
+          >
+            <input
+              hidden
+              type="file"
+              ref={picker}
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                e.target.value = "";
+                if (f) check(f);
+              }}
+            />
+            {busy ? (
+              <>
+                <FileCheck />
+                <strong>{busy}</strong>
+                <progress value={progress} max={100} />
+                <p>Reading file · {progress}%</p>
+                <button onClick={stop}>Cancel</button>
+              </>
+            ) : (
+              <>
+                <UploadCloud />
+                <h2>Drop a file here</h2>
+                <p>Up to 200 MB · Processed locally</p>
+                <button
+                  className="primary"
+                  onClick={() => picker.current?.click()}
+                >
+                  Choose file
+                </button>
+              </>
+            )}
+          </div>
+          <Notice>{error}</Notice>
+        </section>
+        {result && (
           <div className="fileSummary">
             <section className="panel">
               <span className="muted">Detected type</span>
@@ -156,6 +156,10 @@ export default function Files() {
               <small>Compression or encryption can raise entropy.</small>
             </section>
           </div>
+        )}
+      </div>
+      {result && (
+        <div className="workspaceColumn">
           <Result item={result}>
             <p>Static findings are not a malware verdict.</p>
             <details className="hashActions">
@@ -197,8 +201,8 @@ export default function Files() {
               </p>
             </details>
           </section>
-        </>
+        </div>
       )}
-    </>
+    </div>
   );
 }

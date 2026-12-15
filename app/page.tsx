@@ -16,8 +16,8 @@ import {
   Database,
   Globe,
   ArrowUpRight,
-  Terminal,
   GitFork,
+  Menu,
 } from "lucide-react";
 import { tools, nav, tool, ToolIcon } from "./catalog";
 import {
@@ -139,38 +139,7 @@ function Dashboard() {
   return (
     <main className="wrap home">
       <h1 className="dashboardTitle">Main Dashboard</h1>
-      <section className="hero">
-        <div>
-          <h2>Inspect. Understand. Protect.</h2>
-          <p>Security tools for your network, files and device.</p>
-          <a className="button heroAction" href="#ip">
-            IP lookup <ArrowUpRight size={17} />
-          </a>
-        </div>
-        <ShieldCheck className="heroShield" aria-hidden="true" />
-      </section>
-      <div className="dashboardStats">
-        <a href="#dashboard">
-          <span>
-            <PanelTop size={18} /> Tools available
-          </span>
-          <strong>{tools.length}</strong>
-        </a>
-        <a href="#reports">
-          <span>
-            <History size={18} /> Saved reports
-          </span>
-          <strong>{reports.length}</strong>
-        </a>
-        <a href="#processes">
-          <span>
-            <Terminal size={18} /> Local agent
-          </span>
-          <strong className="compactStat">Connect</strong>
-        </a>
-      </div>
-      <div className="sectionBar">
-        <h2>Tools</h2>
+      <div className="dashboardSearch">
         <SearchBox value={query} change={setQuery} placeholder="Search tools" />
       </div>
       <div className="toolGrid">
@@ -181,10 +150,16 @@ function Dashboard() {
             </span>
             <ArrowUpRight className="tileArrow" size={16} aria-hidden="true" />
             <h3>{t.title}</h3>
-            <p>{t.caption}</p>
           </a>
         ))}
       </div>
+      <a className="savedShortcut" href="#reports">
+        <History size={21} />
+        <strong>Saved reports</strong>
+        <span>
+          {reports.length} <ArrowUpRight size={16} />
+        </span>
+      </a>
       {!shown.length && (
         <section className="panel empty">
           <Search size={32} />
@@ -229,11 +204,6 @@ function Reports({ remove }: { remove: (id: string) => void }) {
     <>
       <div className="pageHeading">
         <h1>Reports History</h1>
-        <p>
-          {prefs.remember
-            ? "Saved on this browser."
-            : "New reports stay in this tab."}
-        </p>
       </div>
       {!reports.length ? (
         <section className="panel empty">
@@ -245,102 +215,114 @@ function Reports({ remove }: { remove: (id: string) => void }) {
           </a>
         </section>
       ) : (
-        <>
-          <div className="sectionBar">
-            <SearchBox
-              value={query}
-              change={setQuery}
-              placeholder="Search reports"
-            />
-            <button
-              onClick={() => download(shown, "reports")}
-              disabled={!shown.length}
-            >
-              <Download />
-              Download {query || category !== "all" || date ? "results" : "all"}
-            </button>
-          </div>
-          <div className="reportFilters">
-            <label>
-              Module
-              <select
-                value={category}
-                onChange={(e) => setCategory(e.target.value)}
-              >
-                <option value="all">All modules</option>
-                {tools.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.title}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              Date
-              <input
-                type="date"
-                value={date}
-                onChange={(e) => setDate(e.target.value)}
+        <div className="reportWorkspace splitWorkspace">
+          <section className="panel reportControls">
+            <h2>Find reports</h2>
+            <p>
+              {prefs.remember
+                ? "Saved on this browser."
+                : "New reports stay in this tab."}
+            </p>
+            <div className="sectionBar">
+              <SearchBox
+                value={query}
+                change={setQuery}
+                placeholder="Search reports"
               />
-            </label>
-            {(category !== "all" || date || query) && (
               <button
-                onClick={() => {
-                  setCategory("all");
-                  setDate("");
-                  setQuery("");
-                }}
+                onClick={() => download(shown, "reports")}
+                disabled={!shown.length}
               >
-                Clear filters
+                <Download />
+                Download{" "}
+                {query || category !== "all" || date ? "results" : "all"}
               </button>
-            )}
-          </div>
-          {!shown.length && <p>No matching reports.</p>}
-          {shown.map((r) => (
-            <article className="saved" key={r.id}>
-              <button
-                aria-expanded={r.id === opened}
-                onClick={() => setOpened(r.id === opened ? "" : r.id)}
-              >
-                <ToolIcon id={r.type} />
-                <span>
-                  {r.title}
-                  <small>
-                    {tool(r.type)?.title} · {new Date(r.date).toLocaleString()}
-                  </small>
-                </span>
-                <ChevronDown />
-              </button>
-              {r.id === opened && (
-                <>
-                  <Result item={r} saved />
-                  <div className="actions">
-                    {ask === r.id ? (
-                      <>
-                        <span>Delete this local report?</span>
-                        <button
-                          className="danger"
-                          onClick={() => {
-                            remove(r.id);
-                            setAsk("");
-                          }}
-                        >
-                          Delete
-                        </button>
-                        <button onClick={() => setAsk("")}>Cancel</button>
-                      </>
-                    ) : (
-                      <button className="danger" onClick={() => setAsk(r.id)}>
-                        <Trash2 />
-                        Delete report
-                      </button>
-                    )}
-                  </div>
-                </>
+            </div>
+            <div className="reportFilters">
+              <label>
+                Module
+                <select
+                  value={category}
+                  onChange={(e) => setCategory(e.target.value)}
+                >
+                  <option value="all">All modules</option>
+                  {tools.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.title}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Date
+                <input
+                  type="date"
+                  value={date}
+                  onChange={(e) => setDate(e.target.value)}
+                />
+              </label>
+              {(category !== "all" || date || query) && (
+                <button
+                  onClick={() => {
+                    setCategory("all");
+                    setDate("");
+                    setQuery("");
+                  }}
+                >
+                  Clear filters
+                </button>
               )}
-            </article>
-          ))}
-        </>
+            </div>
+          </section>
+          <div className="reportList">
+            {!shown.length && <p>No matching reports.</p>}
+            {shown.map((r) => (
+              <article className="saved" key={r.id}>
+                <button
+                  aria-expanded={r.id === opened}
+                  onClick={() => setOpened(r.id === opened ? "" : r.id)}
+                >
+                  <ToolIcon id={r.type} />
+                  <span>
+                    {r.title}
+                    <small>
+                      {tool(r.type)?.title} ·{" "}
+                      {new Date(r.date).toLocaleString()}
+                    </small>
+                  </span>
+                  <ChevronDown />
+                </button>
+                {r.id === opened && (
+                  <>
+                    <Result item={r} saved />
+                    <div className="actions">
+                      {ask === r.id ? (
+                        <>
+                          <span>Delete this local report?</span>
+                          <button
+                            className="danger"
+                            onClick={() => {
+                              remove(r.id);
+                              setAsk("");
+                            }}
+                          >
+                            Delete
+                          </button>
+                          <button onClick={() => setAsk("")}>Cancel</button>
+                        </>
+                      ) : (
+                        <button className="danger" onClick={() => setAsk(r.id)}>
+                          <Trash2 />
+                          Delete report
+                        </button>
+                      )}
+                    </div>
+                  </>
+                )}
+              </article>
+            ))}
+          </div>
+        </div>
       )}
     </>
   );
@@ -377,71 +359,76 @@ function SettingsPage({
       <div className="pageHeading">
         <h1>Settings</h1>
       </div>
-      <section className="panel">
-        <h2>Monitoring</h2>
-        <label className="setting">
-          <div>
-            <strong>Refresh interval</strong>
-          </div>
-          <select
-            value={prefs.refresh}
-            onChange={(e) =>
-              update({ ...prefs, refresh: Number(e.target.value) })
-            }
-          >
-            {[1, 2, 5, 10].map((n) => (
-              <option key={n} value={n}>
-                {n} sec
-              </option>
-            ))}
-          </select>
-        </label>
-      </section>
-      <section className="panel">
-        <h2>Privacy & storage</h2>
-        {setting(
-          "external",
-          "Online lookups",
-          "IP, DNS, public records and optional breach checks.",
-        )}
-        {setting(
-          "remember",
-          "Keep saved reports",
-          "Keep new reports in this browser after reload.",
-        )}
-        <div className="setting">
-          <div>
-            <strong>
-              {reports.length} saved{" "}
-              {reports.length === 1 ? "report" : "reports"}
-            </strong>
-            <p>Visible to users of this browser profile.</p>
-          </div>
-          <button
-            className="danger"
-            disabled={!reports.length}
-            onClick={() => ask(true)}
-          >
-            <Trash2 />
-            Clear all
-          </button>
-        </div>
-        {confirm && (
-          <div className="actions">
-            <span>Delete every report from this browser?</span>
+      <div className="splitWorkspace">
+        <section className="panel">
+          <h2>Monitoring</h2>
+          <label className="setting">
+            <div>
+              <strong>Refresh interval</strong>
+            </div>
+            <select
+              value={prefs.refresh}
+              onChange={(e) =>
+                update({ ...prefs, refresh: Number(e.target.value) })
+              }
+            >
+              {[1, 2, 5, 10].map((n) => (
+                <option key={n} value={n}>
+                  {n} sec
+                </option>
+              ))}
+            </select>
+          </label>
+          <a className="button" href="#processes">
+            Connection help
+          </a>
+        </section>
+        <section className="panel">
+          <h2>Privacy & storage</h2>
+          {setting(
+            "external",
+            "Online lookups",
+            "IP, DNS, public records and optional breach checks.",
+          )}
+          {setting(
+            "remember",
+            "Keep saved reports",
+            "Keep new reports in this browser after reload.",
+          )}
+          <div className="setting">
+            <div>
+              <strong>
+                {reports.length} saved{" "}
+                {reports.length === 1 ? "report" : "reports"}
+              </strong>
+              <p>Visible to users of this browser profile.</p>
+            </div>
             <button
               className="danger"
-              onClick={() => {
-                clear();
-                ask(false);
-              }}
+              disabled={!reports.length}
+              onClick={() => ask(true)}
             >
-              Delete all
+              <Trash2 />
+              Clear all
             </button>
-            <button onClick={() => ask(false)}>Cancel</button>
           </div>
-        )}
-      </section>
+          {confirm && (
+            <div className="actions">
+              <span>Delete every report from this browser?</span>
+              <button
+                className="danger"
+                onClick={() => {
+                  clear();
+                  ask(false);
+                }}
+              >
+                Delete all
+              </button>
+              <button onClick={() => ask(false)}>Cancel</button>
+            </div>
+          )}
+        </section>
+      </div>
     </>
   );
 }
@@ -450,91 +437,95 @@ function About() {
     <>
       <div className="pageHeading">
         <h1>About CYBERVISION</h1>
-        <p>Version 3.0 · Security &amp; IT diagnostics</p>
       </div>
-      <section className="panel">
-        <div className="aboutIdentity">
-          <img src="/favicon.svg" alt="" width="56" height="56" />
-          <div>
-            <h2>CYBERVISION 3.0</h2>
-            <p>Developed by Sarthak Bijam</p>
+      <div className="splitWorkspace">
+        <section className="panel">
+          <div className="aboutIdentity">
+            <img src="/favicon.svg" alt="" width="56" height="56" />
+            <div>
+              <h2>CYBERVISION 3.0</h2>
+              <p>Developed by Sarthak Bijam</p>
+            </div>
           </div>
-        </div>
-        <div className="actions">
-          <a
-            className="button"
-            href="https://github.com/sarthakitgit/CYBERVISION"
-            target="_blank"
-            rel="noreferrer"
-          >
-            <GitFork /> GitHub
-          </a>
-          <a className="button" href="https://cybervision-sepia.vercel.app">
-            <Globe /> Website
-          </a>
-        </div>
-      </section>
-      <section className="panel explain">
-        <details>
-          <summary>Privacy, data sources and device access</summary>
-          <h2>
-            <LockKeyhole />
-            Private inputs
-          </h2>
-          <p>
-            Files, passwords and imported logs are processed on your device.
-            Only a five-character hash prefix goes to Have I Been Pwned if you
-            choose a breach check. Passwords never appear in reports.
-          </p>
-          <h2>
-            <Globe />
-            Online checks
-          </h2>
-          <p>
-            IP lookups use network metadata, IPWhois or ipapi.co. Public domain
-            lookups use Google Public DNS. You can request an existing public
-            record from urlscan.io. No new scan is submitted. Provider coverage
-            varies.
-          </p>
-          <h2>
-            <PanelTop />
-            Device access
-          </h2>
-          <p>
-            Browser charts measure this tab. Process &amp; Services Monitor can
-            pair with the optional read-only local agent for actual OS readings
-            or import a device report. Port Scanner can read a report or pair
-            with the optional Python agent for TCP checks on this device
-            (127.0.0.1). Monitoring requires explicit --monitor activation and
-            supported permissions. Pairing ends when you leave the tool. Stop
-            the agent in your terminal with Ctrl+C.
-          </p>
-          <h2>
-            <Database />
-            Local reports
-          </h2>
-          <p>
-            Use Save report to keep a result in this browser. Reports can
-            include addresses, filenames and process details. Review them before
-            sharing. Clearing site data removes local reports.
-          </p>
-          <h2>
-            <ShieldCheck />
-            Reading results
-          </h2>
-          <p>
-            A hash identifies content. A pattern match highlights something
-            worth checking. Neither can establish whether a file or link is
-            safe.
-          </p>
-        </details>
-      </section>
+          <div className="actions">
+            <a
+              className="button"
+              href="https://github.com/sarthakitgit/CYBERVISION"
+              target="_blank"
+              rel="noreferrer"
+            >
+              <GitFork /> GitHub
+            </a>
+            <a className="button" href="https://cybervision-sepia.vercel.app">
+              <Globe /> Website
+            </a>
+          </div>
+        </section>
+        <section className="panel explain">
+          <h2>Privacy &amp; scope</h2>
+          <p>Local file and password checks. Authorized device monitoring.</p>
+          <details>
+            <summary>Data sources and permissions</summary>
+            <h2>
+              <LockKeyhole />
+              Private inputs
+            </h2>
+            <p>
+              Files, passwords and imported logs are processed on your device.
+              Only a five-character hash prefix goes to Have I Been Pwned if you
+              choose a breach check. Passwords never appear in reports.
+            </p>
+            <h2>
+              <Globe />
+              Online checks
+            </h2>
+            <p>
+              IP lookups use network metadata, IPWhois or ipapi.co. Public
+              domain lookups use Google Public DNS. You can request an existing
+              public record from urlscan.io. No new scan is submitted. Provider
+              coverage varies.
+            </p>
+            <h2>
+              <PanelTop />
+              Device access
+            </h2>
+            <p>
+              Browser charts measure this tab. Process &amp; Services Monitor
+              can pair with the optional read-only local agent for actual OS
+              readings or import a device report. Port Scanner can read a report
+              or pair with the optional Python agent for TCP checks on this
+              device (127.0.0.1). Monitoring requires explicit --monitor
+              activation and supported permissions. Pairing ends when you leave
+              the tool. Stop the agent in your terminal with Ctrl+C.
+            </p>
+            <h2>
+              <Database />
+              Local reports
+            </h2>
+            <p>
+              Use Save report to keep a result in this browser. Reports can
+              include addresses, filenames and process details. Review them
+              before sharing. Clearing site data removes local reports.
+            </p>
+            <h2>
+              <ShieldCheck />
+              Reading results
+            </h2>
+            <p>
+              A hash identifies content. A pattern match highlights something
+              worth checking. Neither can establish whether a file or link is
+              safe.
+            </p>
+          </details>
+        </section>
+      </div>
     </>
   );
 }
 export default function Page() {
   const [route, setRoute] = useState("dashboard"),
     [online, setOnline] = useState<boolean | null>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [prefs, setPrefs] = useState(defaults),
     [reports, setReports] = useState<Report[]>([]);
   const [events, setEvents] = useState<Entry[]>([]),
@@ -579,6 +570,7 @@ export default function Page() {
     const routeChanged = () => {
       const id = getRoute();
       setRoute(id);
+      setMenuOpen(false);
       window.scrollTo(0, 0);
       const label = tool(id)?.title || nav.find((n) => n.id === id)?.title;
       document.title = label + " | CYBERVISION";
@@ -677,7 +669,7 @@ export default function Page() {
           >
             <PanelTop size={19} /> Dashboard
           </a>
-          <span className="sideLabel">Tools</span>
+
           {tools.map((t) => (
             <a
               key={t.id}
@@ -686,10 +678,18 @@ export default function Page() {
               aria-current={route === t.id ? "page" : undefined}
             >
               <ToolIcon id={t.id} />
-              <span>{t.title}</span>
+              <span>
+                {(
+                  {
+                    processes: "Process & services",
+                    logs: "Log detection",
+                    system: "System monitoring",
+                  } as Record<string, string>
+                )[t.id] || t.title}
+              </span>
             </a>
           ))}
-          <span className="sideLabel">Workspace</span>
+          <span className="sideDivider" aria-hidden="true" />
           {nav
             .filter((n) => n.id !== "dashboard")
             .map((n) => (
@@ -707,12 +707,7 @@ export default function Page() {
         </aside>
         <header>
           <div className="wrap headerInner">
-            <div className="desktopCrumb">
-              Workspace <ChevronLeft className="crumbArrow" size={16} />{" "}
-              <strong>
-                {current?.title || nav.find((n) => n.id === route)?.title}
-              </strong>
-            </div>
+            <div className="desktopCrumb">Workspace</div>
             <a
               href="#dashboard"
               aria-label="CYBERVISION home"
@@ -725,6 +720,15 @@ export default function Page() {
             </a>
             <Nav active={active} />
             <div className="utilities">
+              <button
+                className="mobileMenu theme"
+                aria-label="All tools"
+                aria-expanded={menuOpen}
+                aria-controls="mobile-tools"
+                onClick={() => setMenuOpen((v) => !v)}
+              >
+                {menuOpen ? <X /> : <Menu />}
+              </button>
               <span className={"status" + (online === false ? " offline" : "")}>
                 <i />
                 {online === null ? "Connecting" : online ? "Online" : "Offline"}
@@ -739,13 +743,32 @@ export default function Page() {
               </button>
             </div>
           </div>
+          {menuOpen && (
+            <div id="mobile-tools" className="mobileTools">
+              <a href="#dashboard" onClick={() => setMenuOpen(false)}>
+                Dashboard
+              </a>
+              {tools.map((t) => (
+                <a
+                  key={t.id}
+                  href={"#" + t.id}
+                  onClick={() => setMenuOpen(false)}
+                >
+                  <ToolIcon id={t.id} />
+                  {t.title}
+                </a>
+              ))}
+            </div>
+          )}
         </header>
         {route === "dashboard" ? (
           <Dashboard />
         ) : (
           <main
             className={
-              "wrap detail" + (route === "ports" ? " portsDetail" : "")
+              "wrap detail detail-" +
+              route +
+              (route === "ports" ? " portsDetail" : "")
             }
             key={route}
           >
@@ -756,15 +779,11 @@ export default function Page() {
             {current && (
               <>
                 <div className="pageHeading toolHeading">
-                  <span className="iconSquare">
-                    <ToolIcon id={route} />
-                  </span>
-                  <div>
-                    <h1>{current.title}</h1>
-                    <p>{current.caption}</p>
-                  </div>
+                  <h1>{current.title}</h1>
                 </div>
-                <Tool />
+                <div className={"toolWorkspace workspace-" + route}>
+                  <Tool />
+                </div>
               </>
             )}
             {route === "reports" && <Reports remove={remove} />}

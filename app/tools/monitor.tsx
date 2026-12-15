@@ -258,6 +258,23 @@ export function Logs() {
   }
   return (
     <>
+      <ImportBox
+        label="Analyze a log"
+        placeholder="Paste Android logcat, system events or server logs"
+        submit="Analyze log"
+        onRead={(s) => {
+          const data = logs(s);
+          setWatch(undefined);
+          setBatch(data);
+          setFilter("All");
+          setErr("");
+          setLimit(50);
+          log("Log analyzed");
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }}
+      >
+        <p>Paste text or choose a file (2 MB max).</p>
+      </ImportBox>
       <section className="panel">
         <div className="sectionBar">
           <h2>
@@ -345,26 +362,6 @@ export function Logs() {
         </p>
         <Notice>{err}</Notice>
       </section>
-      <ImportBox
-        label="Analyze a log"
-        placeholder="Paste Android logcat, system events or server logs"
-        submit="Analyze log"
-        onRead={(s) => {
-          const data = logs(s);
-          setWatch(undefined);
-          setBatch(data);
-          setFilter("All");
-          setErr("");
-          setLimit(50);
-          log("Log analyzed");
-          window.scrollTo({ top: 0, behavior: "smooth" });
-        }}
-      >
-        <p>
-          Paste text or choose a file up to 2 MB. Pattern matching highlights
-          entries for review.
-        </p>
-      </ImportBox>
     </>
   );
 }
@@ -602,10 +599,7 @@ export function System() {
             values={samples.map((v) => v.memory)}
           />
         </div>
-        <p>
-          Last 30 readings · {prefs.refresh} sec interval. Memory data depends
-          on your browser.
-        </p>
+        <p>Last 30 readings · {prefs.refresh}s interval. Browser scope.</p>
       </section>
       <section className="panel">
         <h2>Device information</h2>

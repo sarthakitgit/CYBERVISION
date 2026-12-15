@@ -557,241 +557,252 @@ export default function LocalMonitor() {
               seconds. Review high-memory processes.
             </Notice>
           )}
-          <div className="monitorGrid">
-            <section className="panel monitorMetric">
-              <div className="sectionBar">
-                <h2>
-                  <Cpu />
-                  CPU utilization
-                </h2>
-                <strong>{pct(reading.cpu)}</strong>
-              </div>
-              <History points={points} field="cpu" title="CPU utilization" />
-              <dl className="monitorStats">
-                <div>
-                  <dt>Logical CPUs</dt>
-                  <dd>{reading.logical ?? "Unavailable"}</dd>
-                </div>
-                <div>
-                  <dt>Reported frequency</dt>
-                  <dd>
-                    {reading.mhz === null
-                      ? "Unavailable"
-                      : (reading.mhz / 1000).toFixed(2) + " GHz"}
-                  </dd>
-                </div>
-                <div>
-                  <dt>Visible processes</dt>
-                  <dd>{reading.process_count}</dd>
-                </div>
-                <div>
-                  <dt>OS uptime</dt>
-                  <dd>{age(reading.uptime)}</dd>
-                </div>
-              </dl>
-            </section>
-            <section className="panel monitorMetric">
-              <div className="sectionBar">
-                <h2>
-                  <MemoryStick />
-                  Physical memory
-                </h2>
-                <strong>{pct(reading.memory?.percent ?? null)}</strong>
-              </div>
-              <History
-                points={points}
-                field="memory"
-                title="Memory utilization"
-              />
-              {reading.memory && (
-                <div className="monitorBar">
-                  <span style={{ width: reading.memory.percent + "%" }} />
-                </div>
-              )}
-              <dl className="monitorStats">
-                <div>
-                  <dt>Total RAM</dt>
-                  <dd>{mem(reading.memory?.total ?? null)}</dd>
-                </div>
-                <div>
-                  <dt>In use (total − available)</dt>
-                  <dd>
-                    {mem(
-                      reading.memory
-                        ? reading.memory.total - reading.memory.available
-                        : null,
-                    )}
-                  </dd>
-                </div>
-                <div>
-                  <dt>Available RAM</dt>
-                  <dd>{mem(reading.memory?.available ?? null)}</dd>
-                </div>
-                <div>
-                  <dt>Utilization</dt>
-                  <dd>{pct(reading.memory?.percent ?? null)}</dd>
-                </div>
-              </dl>
-            </section>
-          </div>
-          {reading.cores.length > 0 && (
-            <section className="panel">
-              <h2>Logical processors</h2>
-              <div className="monitorCores">
-                {reading.cores.map((v, i) => (
-                  <div key={i}>
-                    <div className="monitorAxis">
-                      <span>CPU {i}</span>
-                      <strong>{pct(v)}</strong>
-                    </div>
-                    <div className="monitorBar">
-                      <span style={{ width: v + "%" }} />
-                    </div>
+          <div className="splitWorkspace monitorReadings">
+            <div className="workspaceColumn">
+              <div className="monitorGrid">
+                <section className="panel monitorMetric">
+                  <div className="sectionBar">
+                    <h2>
+                      <Cpu />
+                      CPU utilization
+                    </h2>
+                    <strong>{pct(reading.cpu)}</strong>
                   </div>
+                  <History
+                    points={points}
+                    field="cpu"
+                    title="CPU utilization"
+                  />
+                  <dl className="monitorStats">
+                    <div>
+                      <dt>Logical CPUs</dt>
+                      <dd>{reading.logical ?? "Unavailable"}</dd>
+                    </div>
+                    <div>
+                      <dt>Reported frequency</dt>
+                      <dd>
+                        {reading.mhz === null
+                          ? "Unavailable"
+                          : (reading.mhz / 1000).toFixed(2) + " GHz"}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>Visible processes</dt>
+                      <dd>{reading.process_count}</dd>
+                    </div>
+                    <div>
+                      <dt>OS uptime</dt>
+                      <dd>{age(reading.uptime)}</dd>
+                    </div>
+                  </dl>
+                </section>
+                <section className="panel monitorMetric">
+                  <div className="sectionBar">
+                    <h2>
+                      <MemoryStick />
+                      Physical memory
+                    </h2>
+                    <strong>{pct(reading.memory?.percent ?? null)}</strong>
+                  </div>
+                  <History
+                    points={points}
+                    field="memory"
+                    title="Memory utilization"
+                  />
+                  {reading.memory && (
+                    <div className="monitorBar">
+                      <span style={{ width: reading.memory.percent + "%" }} />
+                    </div>
+                  )}
+                  <dl className="monitorStats">
+                    <div>
+                      <dt>Total RAM</dt>
+                      <dd>{mem(reading.memory?.total ?? null)}</dd>
+                    </div>
+                    <div>
+                      <dt>In use (total − available)</dt>
+                      <dd>
+                        {mem(
+                          reading.memory
+                            ? reading.memory.total - reading.memory.available
+                            : null,
+                        )}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>Available RAM</dt>
+                      <dd>{mem(reading.memory?.available ?? null)}</dd>
+                    </div>
+                    <div>
+                      <dt>Utilization</dt>
+                      <dd>{pct(reading.memory?.percent ?? null)}</dd>
+                    </div>
+                  </dl>
+                </section>
+              </div>
+              {reading.cores.length > 0 && (
+                <section className="panel">
+                  <h2>Logical processors</h2>
+                  <div className="monitorCores">
+                    {reading.cores.map((v, i) => (
+                      <div key={i}>
+                        <div className="monitorAxis">
+                          <span>CPU {i}</span>
+                          <strong>{pct(v)}</strong>
+                        </div>
+                        <div className="monitorBar">
+                          <span style={{ width: v + "%" }} />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              )}
+            </div>
+            <section className="panel">
+              <div className="sectionBar">
+                <h2>
+                  <Server />
+                  Processes & services
+                </h2>
+                <span>
+                  {reading.services.count === null
+                    ? "Services unavailable"
+                    : reading.services.count + " services visible"}
+                </span>
+              </div>
+              <div
+                className="portSwitch"
+                role="group"
+                aria-label="Monitoring view"
+              >
+                {(["Processes", "Services"] as const).map((t) => (
+                  <button
+                    key={t}
+                    aria-pressed={tab === t}
+                    onClick={() => {
+                      setTab(t);
+                      setQuery("");
+                      setLimit(30);
+                    }}
+                  >
+                    {t}
+                  </button>
                 ))}
               </div>
-            </section>
-          )}
-          <section className="panel">
-            <div className="sectionBar">
-              <h2>
-                <Server />
-                Processes & services
-              </h2>
-              <span>
-                {reading.services.count === null
-                  ? "Services unavailable"
-                  : reading.services.count + " services visible"}
-              </span>
-            </div>
-            <div
-              className="portSwitch"
-              role="group"
-              aria-label="Monitoring view"
-            >
-              {(["Processes", "Services"] as const).map((t) => (
-                <button
-                  key={t}
-                  aria-pressed={tab === t}
-                  onClick={() => {
-                    setTab(t);
-                    setQuery("");
+              <div className="monitorFilter">
+                <input
+                  aria-label="Search monitoring results"
+                  placeholder={
+                    tab === "Processes"
+                      ? "Search process name or PID"
+                      : "Search service name or state"
+                  }
+                  value={query}
+                  onChange={(e) => {
+                    setQuery(e.target.value);
                     setLimit(30);
                   }}
-                >
-                  {t}
-                </button>
-              ))}
-            </div>
-            <div className="monitorFilter">
-              <input
-                aria-label="Search monitoring results"
-                placeholder={
-                  tab === "Processes"
-                    ? "Search process name or PID"
-                    : "Search service name or state"
-                }
-                value={query}
-                onChange={(e) => {
-                  setQuery(e.target.value);
-                  setLimit(30);
-                }}
-              />
-              {tab === "Processes" && (
-                <select
-                  aria-label="Sort processes"
-                  value={sort}
-                  onChange={(e) => setSort(e.target.value as typeof sort)}
-                >
-                  <option value="cpu">CPU usage</option>
-                  <option value="rss">Memory usage</option>
-                  <option value="name">Name</option>
-                </select>
-              )}
-            </div>
-            {tab === "Processes" ? (
-              <>
-                <p>
-                  {reading.denied} unreadable process entries
-                  {reading.truncated ? " · Top 500 rows returned" : ""}
-                </p>
-                <details>
-                  <summary>About readings</summary>
+                />
+                {tab === "Processes" && (
+                  <select
+                    aria-label="Sort processes"
+                    value={sort}
+                    onChange={(e) => setSort(e.target.value as typeof sort)}
+                  >
+                    <option value="cpu">CPU usage</option>
+                    <option value="rss">Memory usage</option>
+                    <option value="name">Name</option>
+                  </select>
+                )}
+              </div>
+              {tab === "Processes" ? (
+                <>
                   <p>
-                    CPU is normalized to total system capacity; the first sample
-                    may be unavailable. RAM is RSS, which can count shared pages
-                    more than once.
+                    {reading.denied} unreadable process entries
+                    {reading.truncated ? " · Top 500 rows returned" : ""}
                   </p>
-                </details>
-                <div className="monitorTable">
-                  <table>
-                    <thead>
-                      <tr>
-                        {[
-                          "Process",
-                          "PID",
-                          "CPU",
-                          "RAM",
-                          "State",
-                          "Uptime",
-                        ].map((h) => (
-                          <th key={h}>{h}</th>
+                  <details>
+                    <summary>About readings</summary>
+                    <p>
+                      CPU is normalized to total system capacity; the first
+                      sample may be unavailable. RAM is RSS, which can count
+                      shared pages more than once.
+                    </p>
+                  </details>
+                  <div className="monitorTable">
+                    <table>
+                      <thead>
+                        <tr>
+                          {[
+                            "Process",
+                            "PID",
+                            "CPU",
+                            "RAM",
+                            "State",
+                            "Uptime",
+                          ].map((h) => (
+                            <th key={h}>{h}</th>
+                          ))}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {rows.slice(0, limit).map((p) => (
+                          <tr key={p.pid}>
+                            <td>{p.name}</td>
+                            <td>{p.pid}</td>
+                            <td>{pct(p.cpu)}</td>
+                            <td>{mem(p.rss)}</td>
+                            <td>{p.state ?? "Unavailable"}</td>
+                            <td>{age(p.uptime)}</td>
+                          </tr>
                         ))}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {rows.slice(0, limit).map((p) => (
-                        <tr key={p.pid}>
-                          <td>{p.name}</td>
-                          <td>{p.pid}</td>
-                          <td>{pct(p.cpu)}</td>
-                          <td>{mem(p.rss)}</td>
-                          <td>{p.state ?? "Unavailable"}</td>
-                          <td>{age(p.uptime)}</td>
+                      </tbody>
+                    </table>
+                  </div>
+                  {!rows.length && <p>No matching visible processes.</p>}
+                </>
+              ) : (
+                <>
+                  <p>
+                    {reading.services.scope}
+                    {reading.services.truncated
+                      ? " · First 500 rows returned"
+                      : ""}{" "}
+                    · Refreshed by agent every 10 seconds.
+                  </p>
+                  <div className="monitorTable">
+                    <table>
+                      <thead>
+                        <tr>
+                          <th>Service</th>
+                          <th>State</th>
+                          <th>Startup</th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-                {!rows.length && <p>No matching visible processes.</p>}
-              </>
-            ) : (
-              <>
-                <p>
-                  {reading.services.scope}
-                  {reading.services.truncated
-                    ? " · First 500 rows returned"
-                    : ""}{" "}
-                  · Refreshed by agent every 10 seconds.
-                </p>
-                <div className="monitorTable">
-                  <table>
-                    <thead>
-                      <tr>
-                        <th>Service</th>
-                        <th>State</th>
-                        <th>Startup</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {services.slice(0, limit).map((s, i) => (
-                        <tr key={s.name + i}>
-                          <td>{s.name}</td>
-                          <td>{s.state}</td>
-                          <td>{s.startup ?? "Unavailable"}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-                {!services.length && <p>No matching visible services.</p>}
-              </>
-            )}
-            {(tab === "Processes" ? rows.length : services.length) > limit && (
-              <button onClick={() => setLimit((n) => n + 50)}>Show more</button>
-            )}
-            {item && <ReportActions item={item} />}
-          </section>
+                      </thead>
+                      <tbody>
+                        {services.slice(0, limit).map((s, i) => (
+                          <tr key={s.name + i}>
+                            <td>{s.name}</td>
+                            <td>{s.state}</td>
+                            <td>{s.startup ?? "Unavailable"}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                  {!services.length && <p>No matching visible services.</p>}
+                </>
+              )}
+              {(tab === "Processes" ? rows.length : services.length) >
+                limit && (
+                <button onClick={() => setLimit((n) => n + 50)}>
+                  Show more
+                </button>
+              )}
+              {item && <ReportActions item={item} />}
+            </section>
+          </div>
         </>
       )}
     </>

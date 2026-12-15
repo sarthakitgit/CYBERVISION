@@ -257,8 +257,7 @@ export default function Ports() {
               onSubmit={(e) => {
                 e.preventDefault();
                 if (!authorized || live || validation) return;
-                if (!session) setSetup("start");
-                else void start(session);
+                if (session) void start(session);
               }}
             >
               <fieldset disabled={live}>
@@ -348,7 +347,7 @@ export default function Ports() {
                 <button
                   type="submit"
                   className="primary portStart"
-                  disabled={!authorized || !!validation}
+                  disabled={!session || !authorized || !!validation}
                 >
                   <ScanLine />
                   Start scan
@@ -356,7 +355,7 @@ export default function Ports() {
               )}
               {!session && (
                 <div className="portNote">
-                  Requires the local agent.{" "}
+                  Pair the agent before scanning.{" "}
                   <button
                     type="button"
                     className="plain"

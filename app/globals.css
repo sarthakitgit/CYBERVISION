@@ -1963,3 +1963,357 @@ summary {
     font-size: 0.72rem;
   }
 }
+
+/* Approved Ultra-Minimal workspace — no promotional elements. */
+.app:not(.dark) {
+  --ink: #16233b;
+  --muted: #52617b;
+  --line: #e1e6ef;
+  --bg: #f7f9fc;
+  --top: #f7f9fc;
+  --blue: #2854d1;
+  --accent: #2854d1;
+  --hover: #f5f7fa;
+  --tint: #eaf0ff;
+  --shadow: none;
+}
+.app {
+  background: var(--bg);
+}
+.app .home,
+.app .detail {
+  max-width: 1320px;
+}
+.app .dashboardTitle {
+  margin: 7px 0 18px;
+}
+.dashboardSearch {
+  margin-bottom: 16px;
+}
+.dashboardSearch .search {
+  width: 100%;
+  min-height: 45px;
+  border-radius: 8px;
+  box-shadow: none;
+}
+.home .tile {
+  min-height: 130px;
+  border-radius: 9px;
+  box-shadow: none;
+  gap: 8px;
+}
+.home .tile h3 {
+  font-size: 1rem;
+  line-height: 1.35;
+}
+.home .tile .iconSquare {
+  border-radius: 8px;
+}
+.home .tileArrow {
+  color: var(--blue);
+  opacity: 1;
+}
+.home .tile:hover {
+  transform: none;
+  box-shadow: none;
+  border-color: var(--blue);
+}
+.savedShortcut {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 14px 0;
+  padding: 15px;
+  min-height: 52px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+}
+.savedShortcut > svg,
+.savedShortcut > span {
+  color: var(--blue);
+}
+.savedShortcut > span {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin-left: auto;
+  font-weight: 650;
+}
+.savedShortcut:hover {
+  border-color: var(--blue);
+}
+.app .pageHeading {
+  margin: 13px 0 18px;
+  display: block;
+}
+.app .panel,
+.app .saved {
+  border-radius: 9px;
+  box-shadow: none;
+  padding: 16px;
+}
+.app .panel h2 {
+  font-size: 1.04rem;
+}
+.app button,
+.app .button,
+.app select,
+.app input:not([type="checkbox"], [type="range"], [type="file"]),
+.app textarea {
+  border-radius: 7px;
+}
+.app .actions {
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.app .actions .textLink {
+  margin-left: 0;
+}
+.mobileMenu,
+.mobileTools {
+  display: none;
+}
+.sideDivider {
+  border-top: 1px solid var(--line);
+  margin: 8px 7px;
+}
+.splitWorkspace,
+.toolWorkspace,
+.workspaceColumn,
+.reportList {
+  min-width: 0;
+}
+.splitWorkspace > *,
+.toolWorkspace > *,
+.workspaceColumn > * {
+  min-width: 0;
+}
+.workspace-files > .fileWorkspace {
+  width: 100%;
+}
+.workspace-files .fileSummary {
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.workspace-files .fileSummary .panel h2 {
+  overflow-wrap: anywhere;
+}
+.workspace-files .fileSummary .panel {
+  padding: 12px;
+}
+.workspace-system .charts {
+  grid-template-columns: 1fr;
+}
+.workspace-system .charts > * {
+  min-width: 0;
+}
+.workspace-processes .monitorReadings {
+  margin-bottom: 12px;
+}
+.workspace-processes .monitorReadings .monitorGrid {
+  grid-template-columns: 1fr;
+  gap: 0;
+}
+.reportControls .sectionBar {
+  flex-wrap: wrap;
+}
+.reportControls .search {
+  width: 100%;
+  flex: 1 1 100%;
+}
+.reportControls .reportFilters {
+  display: grid;
+}
+.reportList .saved {
+  margin-top: 0;
+}
+.app .utilities .theme {
+  min-width: 40px;
+  min-height: 40px;
+}
+.app .setting {
+  gap: 12px;
+}
+.app .panel table {
+  overflow-wrap: anywhere;
+}
+.app .panel dd {
+  overflow-wrap: anywhere;
+}
+.app .panel .sectionBar {
+  flex-wrap: wrap;
+}
+@media (min-width: 961px) {
+  .app {
+    padding-left: 212px;
+  }
+  .desktopSidebar {
+    width: 212px;
+    padding: 17px 10px;
+    gap: 2px;
+  }
+  .desktopSidebar .sideLink {
+    min-height: 39px;
+    padding: 9px 10px;
+    font-size: 0.84rem;
+  }
+  .desktopSidebar .sideLink svg {
+    color: var(--blue);
+    width: 19px;
+    height: 19px;
+  }
+  .headerInner {
+    height: 56px;
+  }
+  .app .wrap {
+    width: min(1320px, calc(100% - 44px));
+  }
+  .app .home,
+  .app .detail {
+    padding-top: 22px;
+  }
+  .home .toolGrid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .splitWorkspace,
+  .workspace-ip,
+  .workspace-url,
+  .workspace-password,
+  .workspace-logs,
+  .workspace-system {
+    display: grid;
+    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+    gap: 12px;
+    align-items: start;
+  }
+  .workspace-ip:not(:has(> [aria-label="Results"])),
+  .workspace-url:not(:has(> [aria-label="Results"])),
+  .fileWorkspace:not(:has(> .workspaceColumn:nth-child(2))) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .workspace-system > :nth-child(n + 3) {
+    grid-column: 1 / -1;
+  }
+  .workspace-processes .monitorReadings {
+    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  }
+  .workspace-logs .panel,
+  .workspace-system .panel {
+    min-width: 0;
+  }
+}
+@media (min-width: 961px) and (max-width: 1170px) {
+  .home .toolGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .workspace-processes .monitorReadings {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 960px) {
+  .app .utilities .mobileMenu {
+    display: inline-flex;
+  }
+  .mobileTools {
+    display: grid;
+    gap: 4px;
+    padding: 10px 14px;
+    border-top: 1px solid var(--line);
+    background: var(--paper);
+    max-height: 60vh;
+    overflow: auto;
+  }
+  .mobileTools a {
+    display: flex;
+    min-height: 43px;
+    align-items: center;
+    gap: 10px;
+    padding: 7px;
+    border-radius: 7px;
+  }
+  .mobileTools a:hover {
+    background: var(--tint);
+  }
+  .mobileTools svg {
+    width: 22px;
+    height: 22px;
+    color: var(--blue);
+  }
+  .app .detail .back {
+    display: none;
+  }
+  .app .pageHeading h1 {
+    font-size: clamp(1.43rem, 5.2vw, 1.85rem);
+  }
+  .home .tile {
+    min-height: 116px;
+  }
+}
+@media (max-width: 600px) {
+  .app .wrap {
+    width: calc(100% - 26px);
+  }
+  .app .panel {
+    padding: 13px;
+  }
+  .home .tile {
+    padding: 12px;
+    min-height: 110px;
+  }
+  .home .tile h3 {
+    font-size: 0.9rem;
+  }
+  .app .utilities {
+    gap: 4px;
+  }
+  .app .utilities .status {
+    display: none;
+  }
+  .app .headerInner .brand {
+    font-size: 1rem;
+  }
+  .app .headerInner .brand img {
+    width: 28px;
+    height: 30px;
+  }
+  .app .utilities .theme {
+    min-width: 38px;
+    min-height: 38px;
+    padding: 5px;
+  }
+  .app .panel .actions button {
+    min-height: 43px;
+  }
+}
+/* Keep navigation usable at tablet widths, too. */
+@media (min-width: 861px) and (max-width: 960px) {
+  .app {
+    padding-bottom: calc(88px + env(safe-area-inset-bottom));
+  }
+  .headerInner > nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: calc(66px + env(safe-area-inset-bottom));
+    padding-bottom: env(safe-area-inset-bottom);
+    gap: 0;
+    background: var(--paper);
+    border-top: 1px solid var(--line);
+    z-index: 6;
+  }
+  .headerInner > nav a {
+    flex: 1;
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+  }
+  .headerInner > nav a[aria-current]:after {
+    display: none;
+  }
+  .toast {
+    bottom: calc(78px + env(safe-area-inset-bottom));
+  }
+}
