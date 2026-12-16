@@ -481,9 +481,11 @@ function About() {
             </h2>
             <p>
               IP lookups use IPLocate when configured, or the legacy IPWhois
-              provider. Public domain lookups use Google Public DNS. You can
-              request an existing public record from urlscan.io. No new scan is
-              submitted. Provider coverage varies.
+              provider. Domain and reverse DNS lookups use Google Public DNS.
+              Intermediate results are cached temporarily in memory. Map tiles
+              load from OpenStreetMap only when opened. You can request an
+              existing public record from urlscan.io. No new scan is submitted.
+              Provider coverage varies.
             </p>
             <h2>
               <PanelTop />

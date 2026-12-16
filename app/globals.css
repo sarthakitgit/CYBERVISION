@@ -2317,3 +2317,53 @@ summary {
     bottom: calc(78px + env(safe-area-inset-bottom));
   }
 }
+
+/* IP Intelligence Toolkit — Intermediate */
+.ipTabs {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+.ipTabs button {
+  flex: 1;
+  max-width: 200px;
+}
+.ipMap {
+  height: 310px;
+  width: 100%;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  overflow: hidden;
+  z-index: 0;
+  background: #e8eef7;
+}
+.cvMapMarker span {
+  display: block;
+  width: 24px;
+  height: 24px;
+  background: #4169e1;
+  border: 3px solid white;
+  border-radius: 50%;
+  box-shadow: 0 2px 8px #18337780;
+}
+.ipProgress {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 12px 0;
+  font-variant-numeric: tabular-nums;
+}
+.ipProgress progress {
+  flex: 1;
+  accent-color: #4169e1;
+  min-width: 0;
+}
+@media (max-width: 600px) {
+  .ipTabs button {
+    max-width: none;
+  }
+  .ipMap {
+    height: 255px;
+  }
+}

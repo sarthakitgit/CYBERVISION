@@ -1,4 +1,5 @@
 import { isIP } from "node:net";
+import { reverseName, LookupCache } from "../lib/ip-intermediate.ts";
 import { publicDomain, cleanUrl } from "../lib/links.ts";
 
 const fixedHeaders = {
@@ -128,6 +129,37 @@ function asnLabel(value: unknown) {
   const v = text(value);
   return /^(AS)?[0-9]+$/i.test(v) ? "AS" + v.replace(/^AS/i, "") : "";
 }
+type GeoResult = { rows: Record<string, string>; limited: boolean };
+const geoCache = new LookupCache<GeoResult>();
+const ptrCache = new LookupCache<string>();
+async function reverseDNS(address: string): Promise<string> {
+  const cached = ptrCache.get(address);
+  if (cached !== undefined) return cached;
+  try {
+    const data = await fixedJson(
+      "https://dns.google/resolve?name=" +
+        encodeURIComponent(reverseName(address)) +
+        "&type=PTR&edns_client_subnet=0.0.0.0%2F0",
+    );
+    if (data.Status !== 0 && data.Status !== 3) return "Unavailable";
+    const answers = Array.isArray(data.Answer) ? data.Answer : [];
+    const names = [
+      ...new Set(
+        answers
+          .filter(
+            (row: any) => row?.type === 12 && typeof row.data === "string",
+          )
+          .map((row: any) => row.data.replace(/\.$/, ""))
+          .filter((name: string) => publicDomain(name)),
+      ),
+    ].slice(0, 6);
+    const result = names.join(", ") || "No PTR record";
+    ptrCache.set(address, result);
+    return result;
+  } catch {
+    return "Unavailable";
+  }
+}
 export async function network(request: Request, platform?: Platform) {
   if (request.method !== "POST") return reject("Use POST.", 405);
   if (
@@ -157,7 +189,8 @@ export async function network(request: Request, platform?: Platform) {
     ]);
     return json({ addresses, records });
   }
-  if (body.mode !== "ip" && body.mode !== "mine")
+  const intermediate = body.mode === "intel";
+  if (body.mode !== "ip" && body.mode !== "mine" && !intermediate)
     return reject("Unknown lookup.");
   const mine = body.mode === "mine";
   let address = mine
@@ -172,6 +205,7 @@ export async function network(request: Request, platform?: Platform) {
       503,
     );
   if (!isIP(address)) {
+    if (intermediate) return reject("Enter a valid IPv4 or IPv6 address.");
     if (!publicDomain(host))
       return reject("Use a valid IPv4, IPv6 or public domain name.");
     resolved = await dns(host);
@@ -202,6 +236,18 @@ export async function network(request: Request, platform?: Platform) {
   // Existing installations without a key keep their legacy HTTPS provider.
   const key = platform?.ipLocateKey?.trim();
   const provider = key ? "IPLocate" : "IPWhois";
+  const cacheKey = provider + ":" + address;
+  const cached = intermediate ? geoCache.get(cacheKey) : undefined;
+  if (cached)
+    return json({
+      rows: {
+        ...cached.rows,
+        "Reverse DNS": await reverseDNS(address),
+        Lookup: "Cached (up to 15 min)",
+      },
+      limited: cached.limited,
+    });
+  const ptr = intermediate ? reverseDNS(address) : undefined;
   let data: Record<string, any> | undefined;
   try {
     const url = key
@@ -265,5 +311,12 @@ export async function network(request: Request, platform?: Platform) {
     !timezone &&
     latitude === "Unavailable" &&
     longitude === "Unavailable";
+  if (intermediate) {
+    rows["ASN owner"] = org || "Unavailable";
+    rows["ASN number"] = asn || "Unavailable";
+    if (!limited) geoCache.set(cacheKey, { rows: { ...rows }, limited });
+    rows["Reverse DNS"] = await ptr!;
+    rows["Lookup"] = "Fresh";
+  }
   return json({ rows, limited });
 }

@@ -1,83 +1,11 @@
 "use client";
-import { useState, useEffect, useContext, useRef } from "react";
+import { useState, useContext } from "react";
+import { lookup, useJob } from "./network-client";
 import { LocateFixed, Search } from "lucide-react";
-import {
-  AppContext,
-  Result,
-  report,
-  Notice,
-  type Report,
-  type Rows,
-  friendly,
-} from "../common";
+import { IntermediateIP } from "./ip-intermediate";
+import { AppContext, Result, report, Notice, type Rows } from "../common";
 import { parseLink, publicDomain, cleanUrl } from "../../lib/links";
 
-type RecordEntry = {
-  original: string;
-  final: string;
-  status: string;
-  ip: string;
-  time: string;
-};
-type Lookup = {
-  rows: Rows;
-  limited?: boolean;
-  addresses: string[];
-  records: RecordEntry[] | null;
-};
-async function lookup(
-  mode: string,
-  host: string,
-  signal: AbortSignal,
-): Promise<Lookup> {
-  const res = await fetch("/api/network", {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "X-Cybervision": "1" },
-    body: JSON.stringify({ mode, host }),
-    signal,
-    cache: "no-store",
-  });
-  if (!res.headers.get("content-type")?.includes("application/json"))
-    throw Error("The lookup service is unavailable. Try again later.");
-  const data = (await res.json()) as Lookup & { error?: string };
-  if (!res.ok) throw Error(data.error || "Lookup unavailable.");
-  return data;
-}
-function useJob() {
-  const last = useRef<AbortController | null>(null);
-  const [busy, setBusy] = useState(false),
-    [error, setError] = useState(""),
-    [item, setItem] = useState<Report>();
-  useEffect(() => () => last.current?.abort(), []);
-  function reset() {
-    last.current?.abort();
-    setBusy(false);
-    setItem(undefined);
-    setError("");
-  }
-  async function run(fn: (signal: AbortSignal) => Promise<void>) {
-    reset();
-    const job = new AbortController();
-    last.current = job;
-    setBusy(true);
-    const t = setTimeout(() => {
-      if (last.current === job) {
-        job.abort();
-        setError("Connection timed out. Try again later.");
-        setBusy(false);
-      }
-    }, 16000);
-    try {
-      await fn(job.signal);
-    } catch (e) {
-      if (!job.signal.aborted) setError(friendly(e));
-    } finally {
-      clearTimeout(t);
-      if (last.current === job) setBusy(false);
-    }
-  }
-  return { busy, error, setError, item, setItem, run, reset };
-}
 async function browserDNS(host: string, signal: AbortSignal) {
   const types = ["A", "AAAA"];
   const results = await Promise.all(
@@ -114,7 +42,7 @@ async function browserDNS(host: string, signal: AbortSignal) {
   );
   return results.flat();
 }
-export function IpLookup() {
+function BasicIP() {
   const { prefs, log } = useContext(AppContext);
   const [host, change] = useState(""),
     job = useJob();
@@ -203,6 +131,32 @@ export function IpLookup() {
         <Notice>{job.error}</Notice>
       </section>
       {job.item && <Result item={job.item} heading="Location & network" />}
+    </>
+  );
+}
+export function IpLookup() {
+  const [tier, setTier] = useState<"basic" | "intermediate">("basic");
+  return (
+    <>
+      <nav className="ipTabs" aria-label="IP Intelligence Toolkit">
+        <button
+          type="button"
+          className={tier === "basic" ? "primary" : ""}
+          aria-pressed={tier === "basic"}
+          onClick={() => setTier("basic")}
+        >
+          Basic
+        </button>
+        <button
+          type="button"
+          className={tier === "intermediate" ? "primary" : ""}
+          aria-pressed={tier === "intermediate"}
+          onClick={() => setTier("intermediate")}
+        >
+          Intermediate
+        </button>
+      </nav>
+      {tier === "basic" ? <BasicIP /> : <IntermediateIP />}
     </>
   );
 }
