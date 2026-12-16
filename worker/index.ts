@@ -9,7 +9,11 @@ export default {
         status: 204,
         headers: { "Cache-Control": "no-store" },
       });
-    if (path === "/api/network") return network(request);
+    if (path === "/api/network")
+      return network(request, {
+        ipLocateKey: (env as { IPLOCATE_API_KEY?: string } | undefined)
+          ?.IPLOCATE_API_KEY,
+      });
     return app.fetch(request, env, ctx);
   },
 };

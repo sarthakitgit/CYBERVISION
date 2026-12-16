@@ -480,10 +480,10 @@ function About() {
               Online checks
             </h2>
             <p>
-              IP lookups use network metadata, IPWhois or ipapi.co. Public
-              domain lookups use Google Public DNS. You can request an existing
-              public record from urlscan.io. No new scan is submitted. Provider
-              coverage varies.
+              IP lookups use IPLocate when configured, or the legacy IPWhois
+              provider. Public domain lookups use Google Public DNS. You can
+              request an existing public record from urlscan.io. No new scan is
+              submitted. Provider coverage varies.
             </p>
             <h2>
               <PanelTop />

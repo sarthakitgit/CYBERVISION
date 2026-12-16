@@ -17,9 +17,14 @@ const join = (...v: unknown[]) =>
     .filter(Boolean)
     .join(", ");
 function reserved(ip: string) {
+  if (ip.includes("%")) return true;
   if (isIP(ip) === 6) {
     const v = new URL("https://[" + ip + "]/").hostname.slice(1, -1);
-    return !/^[23]/.test(v) || v.startsWith("2001:db8:");
+    return (
+      !/^[23]/.test(v) ||
+      v.startsWith("2001:db8:") ||
+      /^3fff:(?:[0-9a-f]{1,3}:|:)/.test(v)
+    );
   }
   const [a, b, c] = ip.split(".").map(Number);
   return (
@@ -33,14 +38,15 @@ function reserved(ip: string) {
     (a === 203 && b === 0 && c === 113)
   );
 }
-async function fixedJson(url: string) {
+async function fixedJson(url: string, key?: string) {
   const stop = new AbortController(),
     timer = setTimeout(() => stop.abort(), 5600);
   try {
     const res = await fetch(url, {
       headers: {
         Accept: "application/json",
-        "User-Agent": "Cybervision/1.0 (public record lookup)",
+        "User-Agent": "Cybervision/3.0 (public record lookup)",
+        ...(key ? { "X-API-Key": key } : {}),
       },
       redirect: "error",
       signal: stop.signal,
@@ -105,15 +111,24 @@ async function existing(host: string) {
   }
   return records;
 }
-type Meta = {
-  city?: string;
-  region?: string;
-  country?: string;
-  asn?: number;
-  asOrganization?: string;
-  timezone?: string;
-};
-export async function network(request: Request, platform?: { clientIp: string; hosting: "vercel" }) {
+type Platform = { clientIp?: string; hosting?: "vercel"; ipLocateKey?: string };
+function coordinates(value: unknown, max: number) {
+  return typeof value === "number" &&
+    Number.isFinite(value) &&
+    Math.abs(value) <= max
+    ? String(value)
+    : "Unavailable";
+}
+function canonicalIP(ip: string) {
+  return isIP(ip) === 6 && !ip.includes("%")
+    ? new URL("https://[" + ip + "]/").hostname.slice(1, -1)
+    : ip;
+}
+function asnLabel(value: unknown) {
+  const v = text(value);
+  return /^(AS)?[0-9]+$/i.test(v) ? "AS" + v.replace(/^AS/i, "") : "";
+}
+export async function network(request: Request, platform?: Platform) {
   if (request.method !== "POST") return reject("Use POST.", 405);
   if (
     !request.headers.get("content-type")?.startsWith("application/json") ||
@@ -145,8 +160,11 @@ export async function network(request: Request, platform?: { clientIp: string; h
   if (body.mode !== "ip" && body.mode !== "mine")
     return reject("Unknown lookup.");
   const mine = body.mode === "mine";
-  const cf = platform ? undefined : (request as Request & { cf?: Meta }).cf;
-  let address = mine ? (platform ? platform.clientIp : request.headers.get("cf-connecting-ip") || "") : host;
+  let address = mine
+    ? platform?.hosting === "vercel"
+      ? platform.clientIp || ""
+      : request.headers.get("cf-connecting-ip") || ""
+    : host;
   let resolved: string[] = [];
   if (mine && (!isIP(address) || reserved(address)))
     return reject(
@@ -164,6 +182,7 @@ export async function network(request: Request, platform?: { clientIp: string; h
       );
     address = resolved[0];
   }
+  address = canonicalIP(address);
   const rows: Record<string, string> = {
     "IP address": address,
     "IP version": "IPv" + isIP(address),
@@ -178,37 +197,73 @@ export async function network(request: Request, platform?: { clientIp: string; h
         Location: "Public geolocation does not apply.",
       },
     });
-  let data;
-  if (!mine || !cf?.asn || !cf.city) {
-    try {
-      data = await fixedJson("https://ipwho.is/" + encodeURIComponent(address));
-      if (data.success === false) data = null;
-    } catch {}
+  // Exactly one geolocation provider per lookup. No browser fallback or retries.
+  // IPLocate is preferred when the deployment owner configures a secret key.
+  // Existing installations without a key keep their legacy HTTPS provider.
+  const key = platform?.ipLocateKey?.trim();
+  const provider = key ? "IPLocate" : "IPWhois";
+  let data: Record<string, any> | undefined;
+  try {
+    const url = key
+      ? "https://iplocate.io/api/lookup/" + encodeURIComponent(address)
+      : "https://ipwho.is/" + encodeURIComponent(address);
+    const value = await fixedJson(url, key);
+    if (
+      value &&
+      typeof value === "object" &&
+      !Array.isArray(value) &&
+      value.success !== false &&
+      !value.error &&
+      (!value.ip ||
+        (typeof value.ip === "string" &&
+          isIP(value.ip) &&
+          canonicalIP(value.ip) === address))
+    )
+      data = value;
+  } catch {
+    // Provider errors (including quota/auth failures) never expose credentials.
   }
-  const edge = mine ? cf : undefined;
-  const org = edge?.asOrganization || data?.connection?.org,
-    asn = edge?.asn || data?.connection?.asn;
-  const location = join(
-    edge?.city || data?.city,
-    edge?.region || data?.region,
-    edge?.country || data?.country_code,
+  const country = text(data?.country || data?.country_code),
+    region = text(key ? data?.subdivision : data?.region),
+    city = text(data?.city),
+    latitude = coordinates(data?.latitude, 90),
+    longitude = coordinates(data?.longitude, 180),
+    timezone = text(key ? data?.time_zone : data?.timezone?.id),
+    org = text(key ? data?.asn?.name : data?.connection?.org),
+    asn = asnLabel(key ? data?.asn?.asn : data?.connection?.asn);
+  // An ASN owner or hosting provider isn't necessarily an ISP.
+  const isp = text(
+    key
+      ? data?.company?.type === "isp"
+        ? data.company.name
+        : data?.asn?.type === "isp"
+          ? data.asn.name
+          : ""
+      : data?.connection?.isp,
   );
-  rows["Approximate location"] = location || "Unavailable";
-  rows["ASN"] = asn
-    ? "AS" + text(asn) + (org ? " — " + text(org) : "")
-    : "Unavailable";
-  rows["Network organization"] = text(org) || "Unavailable";
-  rows["ISP"] = text(data?.connection?.isp || org) || "Unavailable";
-  rows["Time zone"] =
-    text(edge?.timezone || data?.timezone?.id) || "Unavailable";
-  if (data?.connection?.type) rows["Network type"] = text(data.connection.type);
-  rows["Source"] =
-    [
-      resolved.length ? "Google Public DNS" : "",
-      edge?.asn ? "Hosting network" : "",
-      data ? "IPWhois" : "",
-    ]
-      .filter(Boolean)
-      .join(" + ") || "Address format only";
-  return json({ rows, limited: !location && !asn });
+  const location = join(city, region, country);
+  Object.assign(rows, {
+    Country: country || "Unavailable",
+    Region: region || "Unavailable",
+    City: city || "Unavailable",
+    "Approximate location": location || "Unavailable",
+    Latitude: latitude,
+    Longitude: longitude,
+    ISP: isp || "Unavailable",
+    "Time zone": timezone || "Unavailable",
+    // Preserve legacy fields; no new advanced intelligence has been introduced.
+    ASN: asn ? asn + (org ? " — " + org : "") : "Unavailable",
+    "Network organization": org || "Unavailable",
+    Source: provider + (resolved.length ? " + Google Public DNS" : ""),
+  });
+  if (!key && data?.connection?.type)
+    rows["Network type"] = text(data.connection.type);
+  const limited =
+    !location &&
+    !asn &&
+    !isp &&
+    !timezone &&
+    latitude === "Unavailable" &&
+    longitude === "Unavailable";
+  return json({ rows, limited });
 }

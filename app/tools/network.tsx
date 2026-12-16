@@ -78,82 +78,6 @@ function useJob() {
   }
   return { busy, error, setError, item, setItem, run, reset };
 }
-async function browserGeo(
-  address: string,
-  signal: AbortSignal,
-): Promise<Lookup> {
-  try {
-    const url =
-      "https://ipapi.co/" +
-      (address ? encodeURIComponent(address) + "/" : "") +
-      "json/";
-    const res = await fetch(url, {
-      referrerPolicy: "no-referrer",
-      signal,
-      credentials: "omit",
-      redirect: "error",
-      cache: "no-store",
-    });
-    const value = (await res.json()) as Record<string, string>;
-    if (
-      !res.ok ||
-      value.error ||
-      !value.ip ||
-      (!value.asn && !value.country_code)
-    )
-      throw Error("No IP result");
-    const rows: Rows = {
-      "IP address": value.ip,
-      "IP version": value.version || (value.ip.includes(":") ? "IPv6" : "IPv4"),
-      "Approximate location": [value.city, value.region, value.country_code]
-        .filter(Boolean)
-        .join(", "),
-      ASN: [value.asn, value.org].filter(Boolean).join(" — "),
-      "Network organization": value.org || "Unavailable",
-      "Time zone": value.timezone || "Unavailable",
-      Source: "ipapi.co",
-    };
-    return { rows, addresses: [], records: null };
-  } catch {
-    if (signal.aborted) throw Error("Cancelled");
-    const res = await fetch("https://ipwho.is/" + encodeURIComponent(address), {
-      referrerPolicy: "no-referrer",
-      signal,
-      credentials: "omit",
-      redirect: "error",
-      cache: "no-store",
-    });
-    if (!res.ok) throw Error("IP lookup unavailable.");
-    const data = (await res.json()) as {
-      success: boolean;
-      ip?: string;
-      type?: string;
-      city?: string;
-      region?: string;
-      country_code?: string;
-      connection?: { asn?: number; org?: string; isp?: string };
-      timezone?: { id?: string };
-    };
-    if (!data.success || !data.ip) throw Error("No location response.");
-    return {
-      rows: {
-        "IP address": String(data.ip),
-        "IP version": String(data.type || ""),
-        "Approximate location": [data.city, data.region, data.country_code]
-          .filter(Boolean)
-          .join(", "),
-        ASN: data.connection?.asn
-          ? "AS" + data.connection.asn + " — " + (data.connection.org || "")
-          : "Unavailable",
-        ISP: data.connection?.isp || "Unavailable",
-        "Time zone": data.timezone?.id || "Unavailable",
-        Source: "IPWhois",
-      },
-      addresses: [],
-      records: null,
-    };
-  }
-}
 async function browserDNS(host: string, signal: AbortSignal) {
   const types = ["A", "AAAA"];
   const results = await Promise.all(
@@ -199,33 +123,7 @@ export function IpLookup() {
       const target = mine ? "" : host.trim().replace(/^\[|\]$/g, "");
       if (!target && !mine)
         throw Error("Enter an IP address or domain, or choose My public IP.");
-      let response: Lookup;
-      try {
-        response = await lookup(mine ? "mine" : "ip", target, signal);
-      } catch (e) {
-        if (signal.aborted) return;
-        if (mine) {
-          try {
-            response = await browserGeo("", signal);
-          } catch {
-            throw Error(
-              "Your public address is unavailable. Check your connection and try again.",
-            );
-          }
-        } else if (publicDomain(target)) {
-          const ips = await browserDNS(target, signal);
-          if (!ips.length) throw e;
-          response = await lookup("ip", ips[0], signal);
-          response.rows["Domain"] = target;
-          response.rows["DNS addresses"] = ips.join(", ");
-        } else throw e;
-      }
-      if (response.limited && response.rows["IP address"]) {
-        try {
-          const geo = await browserGeo(response.rows["IP address"], signal);
-          response = { ...geo, rows: { ...response.rows, ...geo.rows } };
-        } catch {}
-      }
+      const response = await lookup(mine ? "mine" : "ip", target, signal);
       if (signal.aborted) return;
       const rows = response.rows;
       if (mine) {
@@ -250,15 +148,17 @@ export function IpLookup() {
           rows["Browser round trip"] = connection.rtt + " ms";
       }
       if (response.limited)
-        job.setError("The provider did not return location or network data.");
+        job.setError(
+          "Location provider unavailable or no data returned. Try again later.",
+        );
       job.setItem(report("ip", rows["IP address"], rows));
       log("IP lookup complete");
     });
   }
   return (
     <>
-      <section className="panel">
-        <h2>IP address or domain</h2>
+      <section className="panel ipLookupPanel">
+        <h2>IP lookup</h2>
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -297,12 +197,12 @@ export function IpLookup() {
         </form>
         <p>
           {prefs.external
-            ? "Location is approximate. Uses IPWhois, ipapi.co and Google DNS."
+            ? "Public IP location is approximate. Lookups use the configured provider."
             : "Enable online lookups in Settings to use this tool."}
         </p>
         <Notice>{job.error}</Notice>
       </section>
-      {job.item && <Result item={job.item} />}
+      {job.item && <Result item={job.item} heading="Location & network" />}
     </>
   );
 }

@@ -10,5 +10,9 @@ export async function POST(request: Request) {
     process.env.VERCEL === "1"
       ? request.headers.get("x-forwarded-for") || ""
       : "";
-  return network(request, { clientIp, hosting: "vercel" });
+  return network(request, {
+    clientIp,
+    hosting: "vercel",
+    ipLocateKey: process.env.IPLOCATE_API_KEY,
+  });
 }

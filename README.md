@@ -10,7 +10,7 @@ Press `/` or use the search field to find a tool by name, task, or file format.
 
 | Module | What it does |
 | --- | --- |
-| IP Information | Look up an IPv4 or IPv6 address, resolve a public hostname or check your connection. Shows approximate location and network organization when available. |
+| IP Information | Look up an IPv4 or IPv6 address, resolve a public hostname or check your connection. Shows country, region, city, approximate coordinates, ISP and timezone when available. |
 | URL Detector | Inspect URL structure locally. Optional hostname-only lookups check DNS and existing public records. |
 | Port Scanner | Pair the optional Python agent for local TCP checks, filter live results and save reports. You can also import an existing port table or listening-socket list. |
 | Password Checker | Estimate strength with zxcvbn, generate credentials with Web Crypto and optionally check a five-character hash prefix against Pwned Passwords. |
@@ -69,7 +69,7 @@ The public dashboard sends requests directly to the local agent. The agent requi
 
 - Passwords, raw logs and selected file content are processed locally. An optional breach query sends a padded range request to [Pwned Passwords](https://haveibeenpwned.com/Passwords). A missing match does not prove safety.
 - A URL check does not open the destination. Public lookups use [Google Public DNS](https://developers.google.com/speed/public-dns/docs/doh/json) and recent [urlscan.io](https://urlscan.io/docs/search/) records. Exact URL matching happens locally. Recorded HTTP status is historical. Categories are heuristic.
-- IP metadata comes from host request metadata, [IPWhois](https://ipwhois.io/documentation) or [ipapi.co](https://ipapi.co/api/). Third-party data can be missing or rate limited. Browser connection type refers to this device only.
+- IP metadata comes from one server-side geolocation provider per lookup: IPLocate when configured, otherwise the legacy IPWhois integration. Third-party data can be missing or rate limited. Browser connection type refers to this device only.
 - Saved reports can contain identifiers, filenames, paths and process or service names. Treat them as private. Share downloaded reports only when intended. There is no user database or cloud report sync.
 - Log and system text imports accept up to 2 MB. The visible log list keeps the most recent 1,000 entries. A following session reads the latest 2 MB. OS reports are snapshots. Browser measurements are scoped to the active page and available browser APIs.
 - A file fingerprint is useful for matching bytes. MD5 and SHA-1 are included for compatibility only. File signatures, strings and entropy are clues, not malware verdicts.
@@ -150,3 +150,9 @@ After installing psutil, run `python cybervision_agent.py --snapshot > cybervisi
 ### Ultra-Minimal interface
 
 The dashboard uses a searchable tool grid and a local report count. Diagnostics use side-by-side input and result panels on desktop, stacked panels on phones, and a direct mobile tool menu. Port scans require pairing before Start scan becomes available. Existing diagnostics, read-only monitoring, report imports and downloads remain available.
+
+### IP Intelligence Toolkit — Tier 1
+
+Set `IPLOCATE_API_KEY` as a server-only Vercel production environment variable (or Cloudflare Worker secret) and redeploy to use [IPLocate](https://www.iplocate.io/docs/). Never use a `NEXT_PUBLIC_` prefix or commit the key. The backend sends it only in the X-API-Key header to IPLocate over HTTPS. An installation without that key uses the existing IPWhois integration; it does not query multiple geolocation providers or automatically fall back when a configured provider fails. The source is shown in results. Public domain resolution uses Google DNS separately.
+
+Use My public IP to explicitly request the visitor's public IP from the trusted hosting edge. Private/reserved addresses never go to geolocation providers. Coordinates are network-based estimates, not GPS. Missing fields are marked unavailable; an ASN owner is not necessarily an ISP. Map, bulk CSV, caching, privacy/risk detection, CIDR, alerts and developer API are deferred until separate approval.

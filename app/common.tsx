@@ -187,15 +187,17 @@ export function ReportActions({
 export function Result({
   item,
   children,
+  heading,
   saved = false,
 }: {
   item: Report;
   children?: React.ReactNode;
+  heading?: string;
   saved?: boolean;
 }) {
   return (
     <section className="panel" aria-label="Results">
-      <h2>{item.title}</h2>
+      <h2>{heading || item.title}</h2>
       {children}
       <RowList rows={item.rows} />
       {item.table && <DataTable data={item.table} key={item.id} />}
