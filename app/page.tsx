@@ -483,9 +483,10 @@ function About() {
               IP lookups use IPLocate when configured, or the legacy IPWhois
               provider. Domain and reverse DNS lookups use Google Public DNS.
               Intermediate results are cached temporarily in memory. Map tiles
-              load from OpenStreetMap only when opened. You can request an
-              existing public record from urlscan.io. No new scan is submitted.
-              Provider coverage varies.
+              load from OpenStreetMap only when opened. Advanced country checks
+              save a country baseline locally only after approval. You can
+              request an existing public record from urlscan.io. No new scan is
+              submitted. Provider coverage varies.
             </p>
             <h2>
               <PanelTop />

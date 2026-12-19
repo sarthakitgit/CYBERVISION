@@ -2,6 +2,7 @@
 import { useState, useContext } from "react";
 import { lookup, useJob } from "./network-client";
 import { LocateFixed, Search } from "lucide-react";
+import { AdvancedIP } from "./ip-advanced";
 import { IntermediateIP } from "./ip-intermediate";
 import { AppContext, Result, report, Notice, type Rows } from "../common";
 import { parseLink, publicDomain, cleanUrl } from "../../lib/links";
@@ -135,7 +136,9 @@ function BasicIP() {
   );
 }
 export function IpLookup() {
-  const [tier, setTier] = useState<"basic" | "intermediate">("basic");
+  const [tier, setTier] = useState<"basic" | "intermediate" | "advanced">(
+    "basic",
+  );
   return (
     <>
       <nav className="ipTabs" aria-label="IP Intelligence Toolkit">
@@ -155,8 +158,22 @@ export function IpLookup() {
         >
           Intermediate
         </button>
+        <button
+          type="button"
+          className={tier === "advanced" ? "primary" : ""}
+          aria-pressed={tier === "advanced"}
+          onClick={() => setTier("advanced")}
+        >
+          Advanced
+        </button>
       </nav>
-      {tier === "basic" ? <BasicIP /> : <IntermediateIP />}
+      {tier === "basic" ? (
+        <BasicIP />
+      ) : tier === "intermediate" ? (
+        <IntermediateIP />
+      ) : (
+        <AdvancedIP />
+      )}
     </>
   );
 }

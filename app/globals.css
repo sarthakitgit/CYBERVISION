@@ -2367,3 +2367,52 @@ summary {
     height: 255px;
   }
 }
+
+/* Keep tier navigation above its content on desktop and smartphone. */
+.workspace-ip > .ipTabs {
+  grid-column: 1 / -1;
+  align-self: start;
+  margin-bottom: 0;
+}
+.ipTabs button {
+  min-width: 0;
+}
+.ipSignalSummary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 12px 0;
+}
+.ipSignalSummary > div {
+  display: grid;
+  gap: 6px;
+  border: 1px solid var(--line);
+  padding: 12px;
+  border-radius: 12px;
+}
+.ipSignalSummary strong {
+  font-size: 1.3rem;
+  overflow-wrap: anywhere;
+}
+.ipCode {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 300px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 12px;
+  font-size: 0.82rem;
+}
+@media (max-width: 480px) {
+  .ipTabs {
+    gap: 6px;
+  }
+  .ipTabs button {
+    padding-inline: 6px;
+    font-size: 0.84rem;
+  }
+  .ipSignalSummary strong {
+    font-size: 1rem;
+  }
+}

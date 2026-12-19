@@ -13,6 +13,7 @@ export async function POST(request: Request) {
   return network(request, {
     clientIp,
     hosting: "vercel",
+    localDevelopment: process.env.NODE_ENV === "development",
     ipLocateKey: process.env.IPLOCATE_API_KEY,
   });
 }

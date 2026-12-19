@@ -9,8 +9,9 @@ export default {
         status: 204,
         headers: { "Cache-Control": "no-store" },
       });
-    if (path === "/api/network")
+    if (path === "/api/network" || path === "/api/ip-intelligence")
       return network(request, {
+        forceAdvanced: path === "/api/ip-intelligence",
         ipLocateKey: (env as { IPLOCATE_API_KEY?: string } | undefined)
           ?.IPLOCATE_API_KEY,
       });

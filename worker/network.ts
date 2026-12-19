@@ -1,4 +1,6 @@
 import { isIP } from "node:net";
+import { privacySignals, riskRows } from "../lib/ip-advanced.ts";
+import { advancedLimiter } from "./ip-rate-limit.ts";
 import { reverseName, LookupCache } from "../lib/ip-intermediate.ts";
 import { publicDomain, cleanUrl } from "../lib/links.ts";
 
@@ -112,7 +114,13 @@ async function existing(host: string) {
   }
   return records;
 }
-type Platform = { clientIp?: string; hosting?: "vercel"; ipLocateKey?: string };
+type Platform = {
+  clientIp?: string;
+  hosting?: "vercel";
+  ipLocateKey?: string;
+  forceAdvanced?: boolean;
+  localDevelopment?: boolean;
+};
 function coordinates(value: unknown, max: number) {
   return typeof value === "number" &&
     Number.isFinite(value) &&
@@ -180,7 +188,33 @@ export async function network(request: Request, platform?: Platform) {
   if (!body || typeof body.host !== "string" || body.host.length > 255)
     return reject("Enter a valid IP address or hostname.");
   const host = body.host.toLowerCase().trim().replace(/\.$/, "");
-  if (body.mode === "record") {
+  const mode = platform?.forceAdvanced ? "advanced" : body.mode;
+  const advanced = mode === "advanced",
+    countryCheck = mode === "country-check";
+  let rateHeaders: Record<string, string> = {};
+  const respond = (value: unknown, status = 200) =>
+    Response.json(value, {
+      status,
+      headers: { ...fixedHeaders, ...rateHeaders },
+    });
+  if (advanced || countryCheck) {
+    const raw =
+      platform?.hosting === "vercel"
+        ? platform.clientIp
+        : request.headers.get("cf-connecting-ip");
+    const caller =
+      raw && isIP(raw) && !raw.includes("%")
+        ? canonicalIP(raw)
+        : platform?.localDevelopment
+          ? "local-dev"
+          : null;
+    if (!caller) return reject("Trusted client address unavailable.", 503);
+    const rate = advancedLimiter.take(caller);
+    rateHeaders = rate.headers as Record<string, string>;
+    if (!rate.allowed)
+      return respond({ error: "Rate limit reached. Try again shortly." }, 429);
+  }
+  if (mode === "record") {
     if (!publicDomain(host))
       return reject("Public records require a public domain.");
     const [addresses, records] = await Promise.all([
@@ -189,10 +223,16 @@ export async function network(request: Request, platform?: Platform) {
     ]);
     return json({ addresses, records });
   }
-  const intermediate = body.mode === "intel";
-  if (body.mode !== "ip" && body.mode !== "mine" && !intermediate)
+  const intermediate = mode === "intel";
+  if (
+    mode !== "ip" &&
+    mode !== "mine" &&
+    !intermediate &&
+    !advanced &&
+    !countryCheck
+  )
     return reject("Unknown lookup.");
-  const mine = body.mode === "mine";
+  const mine = mode === "mine" || countryCheck;
   let address = mine
     ? platform?.hosting === "vercel"
       ? platform.clientIp || ""
@@ -205,7 +245,8 @@ export async function network(request: Request, platform?: Platform) {
       503,
     );
   if (!isIP(address)) {
-    if (intermediate) return reject("Enter a valid IPv4 or IPv6 address.");
+    if (intermediate || advanced)
+      return respond({ error: "Enter a valid IPv4 or IPv6 address." }, 400);
     if (!publicDomain(host))
       return reject("Use a valid IPv4, IPv6 or public domain name.");
     resolved = await dns(host);
@@ -224,11 +265,17 @@ export async function network(request: Request, platform?: Platform) {
   if (resolved.length)
     Object.assign(rows, { Domain: host, "DNS addresses": resolved.join(", ") });
   if (reserved(address))
-    return json({
+    return respond({
       rows: {
         ...rows,
         Scope: "Private or reserved address",
         Location: "Public geolocation does not apply.",
+        ...(advanced
+          ? {
+              "Risk assessment":
+                "Not applicable to private or reserved addresses",
+            }
+          : {}),
       },
     });
   // Exactly one geolocation provider per lookup. No browser fallback or retries.
@@ -236,13 +283,13 @@ export async function network(request: Request, platform?: Platform) {
   // Existing installations without a key keep their legacy HTTPS provider.
   const key = platform?.ipLocateKey?.trim();
   const provider = key ? "IPLocate" : "IPWhois";
-  const cacheKey = provider + ":" + address;
-  const cached = intermediate ? geoCache.get(cacheKey) : undefined;
+  const cacheKey = provider + ":" + (advanced ? "advanced:" : "") + address;
+  const cached = intermediate || advanced ? geoCache.get(cacheKey) : undefined;
   if (cached)
-    return json({
+    return respond({
       rows: {
         ...cached.rows,
-        "Reverse DNS": await reverseDNS(address),
+        ...(intermediate ? { "Reverse DNS": await reverseDNS(address) } : {}),
         Lookup: "Cached (up to 15 min)",
       },
       limited: cached.limited,
@@ -268,6 +315,22 @@ export async function network(request: Request, platform?: Platform) {
       data = value;
   } catch {
     // Provider errors (including quota/auth failures) never expose credentials.
+  }
+  if (countryCheck) {
+    const code =
+      typeof data?.country_code === "string" &&
+      /^[A-Z]{2}$/.test(data.country_code)
+        ? data.country_code
+        : "Unavailable";
+    const name = text(data?.country);
+    return respond({
+      rows: {
+        Country: name || "Unavailable",
+        "Country code": code,
+        Source: provider,
+      },
+      limited: code === "Unavailable" || !name,
+    });
   }
   const country = text(data?.country || data?.country_code),
     region = text(key ? data?.subdivision : data?.region),
@@ -318,5 +381,12 @@ export async function network(request: Request, platform?: Platform) {
     rows["Reverse DNS"] = await ptr!;
     rows["Lookup"] = "Fresh";
   }
-  return json({ rows, limited });
+  if (advanced) {
+    Object.assign(rows, riskRows(privacySignals(data, provider)));
+    rows["Intelligence source"] = provider;
+    if (!limited && data)
+      geoCache.set(cacheKey, { rows: { ...rows }, limited });
+    rows.Lookup = "Fresh";
+  }
+  return respond({ rows, limited });
 }
