@@ -486,7 +486,10 @@ function About() {
               load from OpenStreetMap only when opened. Advanced country checks
               save a country baseline locally only after approval. You can
               request an existing public record from urlscan.io. No new scan is
-              submitted. Provider coverage varies.
+              submitted. Optional URL intelligence checks configured reputation
+              providers and traces public HEAD redirects. It shares the
+              submitted URL; never submit private links or access tokens. Google
+              Safe Browsing warnings are advisory. Provider coverage varies.
             </p>
             <h2>
               <PanelTop />

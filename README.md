@@ -11,7 +11,7 @@ Press `/` or use the search field to find a tool by name, task, or file format.
 | Module | What it does |
 | --- | --- |
 | IP Information | Look up an IPv4 or IPv6 address, resolve a public hostname or check your connection. Shows country, region, city, approximate coordinates, ISP and timezone when available. |
-| URL Detector | Inspect URL structure locally. Optional hostname-only lookups check DNS and existing public records. |
+| URL Detector | Inspect URL structure locally, optionally check existing public records, or opt into Tier 1 reputation, domain age and public HEAD redirect tracing. |
 | Port Scanner | Pair the optional Python agent for local TCP checks, filter live results and save reports. You can also import an existing port table or listening-socket list. |
 | Password Checker | Estimate strength with zxcvbn, generate credentials with Web Crypto and optionally check a five-character hash prefix against Pwned Passwords. |
 | Process & Services Monitor | Pair the opt-in read-only agent for CPU, RAM, processes and available services, or import device reports. It cannot change other apps. |
@@ -169,3 +169,16 @@ Bulk CSV accepts one IP per row, optionally an IP address header; a header can i
 - CIDR calculator works entirely offline, including IPv4 /31 and /32 and IPv6 /0 through /128, without enumerating ranges.
 - Location-change alerts are opt-in manual checks of the current visitor country, not actual login monitoring. There is no account system. Remember or clear the country baseline locally; no IP, account or exact location is persisted by this feature.
 - Developer endpoint: POST /api/ip-intelligence with Content-Type: application/json and X-Cybervision: 1, JSON body {"host":"8.8.8.8"}. Mode is fixed to Advanced and private/reserved addresses never reach providers. Rate limit: 8 per caller/minute, 60 per warm instance/minute; 429 includes Retry-After and rate limit headers. The fixed-window in-memory limiter uses trusted hosting-edge client identifiers and is not distributed; cold starts or multiple instances can reset or multiply quotas. For enforced global production limits, configure Vercel Firewall or distributed rate limiting. No provider key is exposed.
+
+
+## URL Intelligence Tier 1 (Vercel)
+
+The URL Detector keeps local checks and existing historical-record lookup. Its opt-in online intelligence mode shares the URL with configured providers and makes bounded, DNS-pinned public IPv4 HEAD requests to follow up to five hops. It rejects credentials, non-default ports, internal addresses and unsupported destinations. HEAD results may differ from GET; it does not render pages or submit new VirusTotal scans. Query strings and fragments are not shown in reports. Never submit sensitive links.
+
+Set these production environment variables in Vercel (secrets, never NEXT_PUBLIC):
+
+- `VIRUSTOTAL_API_KEY` — existing URL report only.
+- `GOOGLE_SAFE_BROWSING_API_KEY` — Safe Browsing Lookup API v4 (non-commercial use).
+- `URLHAUS_AUTH_KEY` — URLhaus community query authentication.
+
+Missing credentials show Not configured; missing results are not proof of safety. RDAP uses IANA bootstrap and authoritative HTTPS registry endpoints; unsupported/redirecting or unavailable registries show Unavailable. Brand detection is a limited heuristic, not a comprehensive impersonation database. Active tracing is Node/Vercel-only; no new Cloudflare worker support is included. Rate limits are best-effort per instance, not distributed. Review provider terms and quotas before enabling keys on a public site. No Tier 2/3 URL features are included.

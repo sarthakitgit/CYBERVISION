@@ -6,6 +6,7 @@ import { AdvancedIP } from "./ip-advanced";
 import { IntermediateIP } from "./ip-intermediate";
 import { AppContext, Result, report, Notice, type Rows } from "../common";
 import { parseLink, publicDomain, cleanUrl } from "../../lib/links";
+import { brandSignals } from "../../lib/url-intelligence";
 
 async function browserDNS(host: string, signal: AbortSignal) {
   const types = ["A", "AAAA"];
@@ -181,6 +182,7 @@ export function LinkCheck() {
   const { prefs, log } = useContext(AppContext);
   const [raw, change] = useState(""),
     [online, setOnline] = useState(false),
+    [intelligence, setIntelligence] = useState(false),
     job = useJob();
   function analyze() {
     void job.run(async (signal) => {
@@ -190,6 +192,8 @@ export function LinkCheck() {
         Domain: url.hostname,
         Protocol: url.protocol.slice(0, -1).toUpperCase(),
         "Category (estimated)": category,
+        "Brand checks":
+          brandSignals(url.hostname).join("\n") || "No matching brand patterns",
         "Pattern checks": flags.join("\n") || "No matching warning signs",
         "Final URL": "Not observed",
         "Serving IP": "Not observed",
@@ -226,15 +230,50 @@ export function LinkCheck() {
               );
           }
       }
+      let table: string[][] | undefined;
+      if (intelligence && prefs.external) {
+        try {
+          const response = await fetch("/api/url-intelligence", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "X-Cybervision": "1",
+            },
+            body: JSON.stringify({ url: url.href }),
+            signal,
+            cache: "no-store",
+          });
+          const result = (await response.json()) as {
+            error?: string;
+            rows?: Rows;
+            chain?: { url: string; status: string }[];
+          };
+          if (!response.ok || !result.rows)
+            throw Error(result.error || "Online intelligence unavailable.");
+          Object.assign(rows, result.rows);
+          if (result.chain?.length)
+            table = [
+              ["Redirect URL", "HEAD status"],
+              ...result.chain.map((h) => [h.url, h.status]),
+            ];
+        } catch (error) {
+          if (!signal.aborted)
+            job.setError(
+              error instanceof Error
+                ? error.message
+                : "Online intelligence unavailable.",
+            );
+        }
+      }
       if (signal.aborted) return;
-      job.setItem(report("url", url.hostname, rows));
+      job.setItem(report("url", url.hostname, rows, table));
       log("URL analysis complete", flags.length ? "Warning" : "Info");
     });
   }
   return (
     <>
       <section className="panel">
-        <h2>Website address</h2>
+        <h2>URL Intelligence · Core detection</h2>
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -263,6 +302,21 @@ export function LinkCheck() {
               {job.busy ? "Analyzing…" : "Analyze URL"}
             </button>
           </div>
+          {prefs.external && (
+            <label className="check">
+              <input
+                type="checkbox"
+                checked={intelligence}
+                onChange={(e) => {
+                  setIntelligence(e.target.checked);
+                  job.reset();
+                }}
+              />
+              Online intelligence: share the URL with configured reputation
+              providers and make a public HEAD request to trace redirects. Do
+              not submit private or token-bearing links.
+            </label>
+          )}
           {prefs.external ? (
             <label className="check">
               <input
