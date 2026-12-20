@@ -1,5 +1,6 @@
 "use client";
 import { useState, useContext } from "react";
+import { URLAdvanced } from "./url-tier3";
 import { lookup, useJob } from "./network-client";
 import { LocateFixed, Search } from "lucide-react";
 import { AdvancedIP } from "./ip-advanced";
@@ -189,7 +190,9 @@ export function IpLookup() {
 }
 export function LinkCheck() {
   const { prefs } = useContext(AppContext);
-  const [tab, setTab] = useState<"scan" | "qr" | "bulk" | "history">("scan");
+  const [tab, setTab] = useState<
+    "scan" | "qr" | "bulk" | "history" | "advanced"
+  >("scan");
   const [initial, setInitial] = useState("");
   const [remember, setRemember] = useState(false);
   return (
@@ -201,6 +204,7 @@ export function LinkCheck() {
             ["qr", "QR Code"],
             ["bulk", "Bulk"],
             ["history", "History"],
+            ["advanced", "Advanced"],
           ] as const
         ).map(([id, label]) => (
           <button
@@ -214,7 +218,7 @@ export function LinkCheck() {
           </button>
         ))}
       </nav>
-      {prefs.remember && tab !== "history" && (
+      {prefs.remember && tab !== "history" && tab !== "advanced" && (
         <label className="check urlRemember">
           <input
             type="checkbox"
@@ -237,8 +241,10 @@ export function LinkCheck() {
         />
       ) : tab === "bulk" ? (
         <BulkURL remember={remember} />
-      ) : (
+      ) : tab === "history" ? (
         <URLHistory />
+      ) : (
+        <URLAdvanced />
       )}
     </div>
   );

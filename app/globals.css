@@ -2437,3 +2437,16 @@ summary {
 .urlHistoryList span {font-size:.8rem;}
 .urlTier2 input[type=file] {max-width:100%;margin:12px 0;display:block;}
 @media(min-width:961px){.urlScanGrid:has(>[aria-label="Results"]){grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);align-items:start;}}
+
+/* URL Intelligence Tier 3 */
+.urlTier2>.ipTabs {grid-template-columns:repeat(5,minmax(0,1fr));}
+.urlAdvanced {display:grid;gap:12px;min-width:0;}
+.urlAdvanced .panel {min-width:0;}
+.urlAdvanced .ipTabs {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}
+.urlAdvanced label {display:grid;gap:6px;}
+.urlAdvanced select {width:100%;min-width:0;}
+.urlVisualResult {border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px;overflow-wrap:anywhere;}
+.urlSnapshot {display:block;max-width:100%;height:auto;border:1px solid var(--line);border-radius:8px;margin-top:10px;}
+.urlTrendChart {position:relative;height:240px;margin:16px 0;}
+@media(min-width:961px){.urlAdvanced {grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start;}}
+@media(max-width:420px){.urlTier2>.ipTabs button{font-size:.78rem;padding:10px 2px;}}
