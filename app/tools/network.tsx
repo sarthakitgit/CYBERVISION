@@ -6,7 +6,16 @@ import { AdvancedIP } from "./ip-advanced";
 import { IntermediateIP } from "./ip-intermediate";
 import { AppContext, Result, report, Notice, type Rows } from "../common";
 import { parseLink, publicDomain, cleanUrl } from "../../lib/links";
-import { brandSignals } from "../../lib/url-intelligence";
+import { brandSignals, acceptableTarget } from "../../lib/url-intelligence";
+import {
+  BulkURL,
+  QRInput,
+  URLHistory,
+  RiskPanel,
+  URLDownloads,
+  riskRows,
+  storeURLHistory,
+} from "./url-tier2";
 
 async function browserDNS(host: string, signal: AbortSignal) {
   const types = ["A", "AAAA"];
@@ -179,8 +188,70 @@ export function IpLookup() {
   );
 }
 export function LinkCheck() {
+  const { prefs } = useContext(AppContext);
+  const [tab, setTab] = useState<"scan" | "qr" | "bulk" | "history">("scan");
+  const [initial, setInitial] = useState("");
+  const [remember, setRemember] = useState(false);
+  return (
+    <div className="urlTier2">
+      <nav className="ipTabs" aria-label="URL Intelligence Toolkit">
+        {(
+          [
+            ["scan", "Scan"],
+            ["qr", "QR Code"],
+            ["bulk", "Bulk"],
+            ["history", "History"],
+          ] as const
+        ).map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            className={tab === id ? "primary" : ""}
+            aria-pressed={tab === id}
+            onClick={() => setTab(id)}
+          >
+            {label}
+          </button>
+        ))}
+      </nav>
+      {prefs.remember && tab !== "history" && (
+        <label className="check urlRemember">
+          <input
+            type="checkbox"
+            checked={remember}
+            onChange={(e) => setRemember(e.target.checked)}
+          />
+          Remember scans on this device
+        </label>
+      )}
+      {tab === "scan" ? (
+        <div className="urlScanGrid">
+          <SingleURL initial={initial} remember={remember && prefs.remember} />
+        </div>
+      ) : tab === "qr" ? (
+        <QRInput
+          onURL={(url) => {
+            setInitial(url);
+            setTab("scan");
+          }}
+        />
+      ) : tab === "bulk" ? (
+        <BulkURL remember={remember} />
+      ) : (
+        <URLHistory />
+      )}
+    </div>
+  );
+}
+function SingleURL({
+  initial,
+  remember,
+}: {
+  initial: string;
+  remember: boolean;
+}) {
   const { prefs, log } = useContext(AppContext);
-  const [raw, change] = useState(""),
+  const [raw, change] = useState(initial),
     [online, setOnline] = useState(false),
     [intelligence, setIntelligence] = useState(false),
     job = useJob();
@@ -195,6 +266,9 @@ export function LinkCheck() {
         "Brand checks":
           brandSignals(url.hostname).join("\n") || "No matching brand patterns",
         "Pattern checks": flags.join("\n") || "No matching warning signs",
+        "SSRF protection": acceptableTarget(url)
+          ? "Not checked (offline)"
+          : "Blocked: private, reserved or unsupported URL",
         "Final URL": "Not observed",
         "Serving IP": "Not observed",
         "HTTP status (recorded)": "Not observed",
@@ -266,14 +340,23 @@ export function LinkCheck() {
         }
       }
       if (signal.aborted) return;
-      job.setItem(report("url", url.hostname, rows, table));
+      Object.assign(rows, riskRows(rows));
+      const item = report("url", url.hostname, rows, table);
+      job.setItem(item);
+      if (remember) {
+        try {
+          await storeURLHistory(item);
+        } catch {
+          job.setError("Could not save local history.");
+        }
+      }
       log("URL analysis complete", flags.length ? "Warning" : "Info");
     });
   }
   return (
     <>
       <section className="panel">
-        <h2>URL Intelligence · Core detection</h2>
+        <h2>URL Intelligence · Analyze</h2>
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -338,6 +421,8 @@ export function LinkCheck() {
       </section>
       {job.item && (
         <Result item={job.item}>
+          <RiskPanel rows={job.item.rows} />
+          <URLDownloads items={[job.item]} />
           <p>
             {job.item.rows["Pattern checks"] === "No matching warning signs"
               ? "No obvious URL patterns matched. This does not establish safety."

@@ -32,7 +32,16 @@ export async function POST(request: Request) {
       ? request.headers.get("x-forwarded-for") || "unknown"
       : "local";
   if (total >= 12 || (counts.get(caller) || 0) >= 3)
-    return reply({ error: "Too many lookups. Try again in a minute." }, 429);
+    return Response.json(
+      { error: "Too many lookups. Try again in a minute." },
+      {
+        status: 429,
+        headers: {
+          ...headers,
+          "Retry-After": String(60 - (Math.floor(Date.now() / 1000) % 60)),
+        },
+      },
+    );
   total++;
   counts.set(caller, (counts.get(caller) || 0) + 1);
   try {

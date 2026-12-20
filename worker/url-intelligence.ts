@@ -2,6 +2,8 @@ import { lookup } from "node:dns/promises";
 import { request as httpRequest } from "node:http";
 import { request as httpsRequest } from "node:https";
 import { domainToUnicode } from "node:url";
+import { connect, checkServerIdentity } from "node:tls";
+import { X509Certificate } from "node:crypto";
 import {
   acceptableTarget,
   brandSignals,
@@ -308,6 +310,83 @@ export async function domainAge(
   } catch {}
   return unavailable;
 }
+export async function inspectTLS(
+  url: URL,
+  ip: string,
+  signal: AbortSignal,
+): Promise<Rows> {
+  if (url.protocol !== "https:")
+    return { "TLS status": "Not applicable (HTTP)" };
+  if (!acceptableTarget(url) || !isPublicIPv4(ip) || signal.aborted)
+    return { "TLS status": "Unavailable" };
+  return new Promise((resolve) => {
+    let done = false;
+    let socket: ReturnType<typeof connect>;
+    const finish = (rows: Rows) => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      signal.removeEventListener("abort", abort);
+      socket?.destroy();
+      resolve(rows);
+    };
+    const unavailable = () =>
+      finish({ "TLS status": "Unavailable (handshake failed or timed out)" });
+    const abort = () => unavailable();
+    const timer = setTimeout(unavailable, 3000);
+    signal.addEventListener("abort", abort, { once: true });
+    try {
+      // Only a TLS handshake to the previously validated IP. No application data is sent.
+      socket = connect(
+        {
+          host: ip,
+          port: 443,
+          servername: isPublicIPv4(url.hostname) ? undefined : url.hostname,
+          rejectUnauthorized: false,
+        },
+        () => {
+          try {
+            const cert = socket.getPeerCertificate();
+            if (!cert.raw) return unavailable();
+            const x509 = new X509Certificate(cert.raw);
+            const now = Date.now(),
+              from = Date.parse(cert.valid_from),
+              to = Date.parse(cert.valid_to);
+            const mismatch = checkServerIdentity(url.hostname, cert);
+            const selfSigned =
+              x509.checkIssued(x509) && x509.verify(x509.publicKey);
+            const problems = [
+              !socket.authorized
+                ? String(socket.authorizationError || "Untrusted chain")
+                : null,
+              mismatch ? "Hostname mismatch" : null,
+              now < from ? "Not yet valid" : null,
+              now > to ? "Expired" : null,
+            ].filter(Boolean);
+            finish({
+              "TLS status": problems.length
+                ? "Invalid: " + problems.join("; ")
+                : "Valid certificate (not a safety guarantee)",
+              "TLS issuer": x509.issuer.slice(0, 500),
+              "TLS subject": x509.subject.slice(0, 500),
+              "TLS SAN": (x509.subjectAltName || "Unavailable").slice(0, 1200),
+              "TLS valid from": cert.valid_from,
+              "TLS valid until": cert.valid_to,
+              "TLS hostname match": mismatch ? "Mismatch" : "Match",
+              "TLS self-signed": selfSigned ? "Yes" : "No",
+              "TLS protocol": socket.getProtocol() || "Unavailable",
+            });
+          } catch {
+            unavailable();
+          }
+        },
+      );
+      socket.on("error", unavailable);
+    } catch {
+      unavailable();
+    }
+  });
+}
 export async function analyze(raw: string, keys: Keys, signal: AbortSignal) {
   const { url } = parseLink(raw);
   url.hash = "";
@@ -317,27 +396,34 @@ export async function analyze(raw: string, keys: Keys, signal: AbortSignal) {
       brandSignals(url.hostname, domainToUnicode(url.hostname)).join("\n") ||
       "No matching brand patterns",
   };
+  let ip: string;
   try {
-    await validateTarget(url);
+    ip = await validateTarget(url);
   } catch {
     return {
       rows: {
         ...rows,
         "Online checks": "Blocked or unresolved public destination",
+        "SSRF protection": "Blocked or unresolved: no active connection made",
+        "TLS status": "Not checked",
       },
       chain: [],
     };
   }
-  const [rep, rdap, redirects] = await Promise.all([
+  const [rep, rdap, redirects, tls] = await Promise.all([
     reputation(url.href, keys, signal),
     domainAge(url.hostname, signal),
     trace(url, signal),
+    inspectTLS(url, ip, signal),
   ]);
   return {
     rows: {
       ...rows,
       ...rep,
       ...rdap,
+      ...tls,
+      "SSRF protection":
+        "Public IPv4 validated; each redirect revalidated and pinned",
       "Reputation summary": Object.values(rep).some((s) =>
         s.startsWith("Match:"),
       )
