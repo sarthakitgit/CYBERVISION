@@ -199,6 +199,12 @@ export default function PortSetup({
         </li>
       </ol>
       <details>
+        <summary>Need listening-service inventory?</summary>
+        <p>Install psutil, then start with <code>--listeners</code> to opt in to read-only TCP and UDP inventory.</p>
+        {command(launch + (dev ? " --dev" : vercel ? " --vercel" : "") + " --listeners")}
+        {command(launch + " --listener-report")}
+      </details>
+      <details>
         <summary>Can’t connect from your browser?</summary>
         <p>
           If your browser blocks local connections, you can check this device

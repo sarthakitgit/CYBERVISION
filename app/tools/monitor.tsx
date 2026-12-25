@@ -15,6 +15,8 @@ import {
 } from "../common";
 import LocalMonitor from "./local-monitor";
 import { snapshot, portReport, logs } from "../../lib/diagnostics";
+import { importedPortJSON } from "../../lib/port-intelligence";
+import { PortDownloads } from "./port-intelligence";
 
 export function PortImport() {
   const [item, setItem] = useState<Report>();
@@ -23,17 +25,18 @@ export function PortImport() {
     <>
       <ImportBox
         label="Import port results"
+        accept=".txt,.log,.csv,.nmap,.out,.json,text/plain,application/json"
         placeholder="PORT     STATE      SERVICE      VERSION"
         submit="Review results"
         onRead={(s) => {
           setItem(undefined);
-          const result = portReport(s);
+          const result = s.trimStart().startsWith("{") ? importedPortJSON(s) : portReport(s);
           setItem(report("ports", "Port inventory", result.rows, result.table));
           log("Port report reviewed");
         }}
       >
         <p>
-          Paste a port table, CSV or socket list (2 MB max). No network
+          Paste a port table, CSV, exported JSON or socket list (2 MB max). No network
           requests.
         </p>
       </ImportBox>
@@ -43,6 +46,7 @@ export function PortImport() {
             States and versions are from the imported report. A filtered result
             is inconclusive.
           </p>
+          <PortDownloads item={item}/>
         </Result>
       )}
     </>

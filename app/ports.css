@@ -1,6 +1,14 @@
 .portsDetail {
   max-width: 1080px;
 }
+.portToolbar .portSwitch {flex-wrap:wrap;}
+.portResultControls,.portCompare {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin:12px 0;}
+.portIntel {margin-bottom:18px;min-width:0;}
+.portIntel .portTip,.portIntel .filters,.portIntelSummary {margin:14px 0;}
+.portIntel details {margin:12px 0;}
+.portIntelSummary {color:var(--muted);}
+.portIntel input[aria-label="Search listening sockets"] {margin-bottom:12px;}
+@media(max-width:450px){.portResultControls,.portCompare{grid-template-columns:1fr;}.portToolbar .portSwitch{width:100%;}.portToolbar .portSwitch button{flex:1 1 42%;justify-content:center;}}
 .portsDetail .pageHeading {
   margin-block: 22px 25px;
 }

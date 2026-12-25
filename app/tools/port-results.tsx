@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useContext, useState } from "react";
 import {
   CheckCircle2,
   CircleHelp,
@@ -8,7 +8,9 @@ import {
   ShieldCheck,
   Square,
 } from "lucide-react";
-import { ReportActions, type Report } from "../common";
+import { AppContext, ReportActions, type Report } from "../common";
+import { comparableScans, compareScans } from "../../lib/port-intelligence";
+import { PortDownloads } from "./port-intelligence";
 import {
   counts,
   latency,
@@ -48,6 +50,11 @@ export default function PortResults({
 }) {
   const [filter, setFilter] = useState("All");
   const [limit, setLimit] = useState(24);
+  const [search, setSearch] = useState("");
+  const [sort, setSort] = useState("port");
+  const {reports}=useContext(AppContext);
+  const baseline=item&&comparableScans(reports).find(r=>compareScans(r,item)!==null);
+  const newlyOpen=baseline&&item?compareScans(baseline,item)?.filter(r=>r.change==="Newly open")||[]:[];
   const sample = phase === "Example",
     live = phase === "Scanning",
     idle = phase === "Ready";
@@ -68,7 +75,8 @@ export default function PortResults({
       filter === "All" ||
       r.state === filter ||
       (filter === "unknown" && (r.state === "error" || r.state === "timeout")),
-  );
+  ).filter(r=>[r.port,serviceName(r),r.state,stateLabel[r.state]].join(" ").toLowerCase().includes(search.toLowerCase()))
+   .sort((a,b)=>sort==="time"?b.ms-a.ms:sort==="state"?a.state.localeCompare(b.state)||a.port-b.port:a.port-b.port);
   return (
     <section className="panel portResults" aria-label="Scan results">
       <div className="portRow">
@@ -89,6 +97,7 @@ export default function PortResults({
       {sample && (
         <p className="portExample">Example data · No device was checked.</p>
       )}
+      {newlyOpen.length>0&&<div className="portTip" role="status"><div><strong>{newlyOpen.length} newly open compared with last matching saved scan</strong><p>Ports: {newlyOpen.slice(0,20).map(r=>r.port).join(", ")}{newlyOpen.length>20?"…":""}. Review in Changes.</p></div></div>}
       <div className="portMetrics">
         {groups.map((g) => (
           <button
@@ -148,12 +157,18 @@ export default function PortResults({
               />
             </div>
           )}
-          {filter !== "All" && (
+          <div className="portResultControls">
+            <input aria-label="Search port results" placeholder="Search port or service" value={search} onChange={e=>{setSearch(e.target.value);setLimit(24)}}/>
+            <select aria-label="Sort results" value={sort} onChange={e=>setSort(e.target.value)}>
+              <option value="port">Port number</option><option value="state">State</option><option value="time">Time (longest)</option>
+            </select>
+          </div>
+          {(filter !== "All" || search) && (
             <div className="portRow portClear">
               <span>
                 Showing {filtered.length} of {rows.length}
               </span>
-              <button className="plain" onClick={() => setFilter("All")}>
+              <button className="plain" onClick={() => {setFilter("All");setSearch("");}}>
                 Show all
               </button>
             </div>
@@ -202,7 +217,7 @@ export default function PortResults({
             </>
           ) : (
             <p>
-              {filter !== "All"
+              {filter !== "All" || search
                 ? "No ports match this filter."
                 : live
                   ? "Waiting for the first result…"
@@ -228,7 +243,7 @@ export default function PortResults({
               </div>
             </>
           )}
-          {!sample && item && <ReportActions item={item} />}
+          {!sample && item && <><ReportActions item={item} /><PortDownloads item={item}/></>}
         </>
       )}
     </section>

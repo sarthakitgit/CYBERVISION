@@ -2,6 +2,8 @@
 import { useContext, useEffect, useRef, useState } from "react";
 import {
   FileInput,
+  History,
+  List,
   LockKeyhole,
   Monitor,
   Plug,
@@ -25,6 +27,7 @@ import {
 import { PortImport } from "./monitor";
 import PortSetup from "./port-setup";
 import PortResults, { type Phase } from "./port-results";
+import { Listeners, PortChanges } from "./port-intelligence";
 
 const presets = [
   ["Common", "22, 80, 443, 3000, 8080"],
@@ -47,7 +50,7 @@ function cancel(job: Active) {
 
 export default function Ports() {
   const { log, notify } = useContext(AppContext);
-  const [mode, setMode] = useState<"local" | "import">("local");
+  const [mode, setMode] = useState<"local" | "import" | "listeners" | "changes">("local");
   const [ports, setPorts] = useState(presets[0][1]);
   const [timeout, setTimeoutMs] = useState(2000);
   const [authorized, authorize] = useState(false);
@@ -196,18 +199,20 @@ export default function Ports() {
             onClick={() => setMode("local")}
           >
             <Radar />
-            Local scan
+            Scan
           </button>
+          <button aria-pressed={mode==="listeners"} disabled={live} onClick={()=>setMode("listeners")}><List/>Listeners</button>
+          <button aria-pressed={mode==="changes"} disabled={live} onClick={()=>setMode("changes")}><History/>Changes</button>
           <button
             aria-pressed={mode === "import"}
             disabled={live}
             onClick={() => setMode("import")}
           >
             <FileInput />
-            Import report
+            Import
           </button>
         </div>
-        {mode === "local" && (
+        {(mode === "local" || mode === "listeners") && (
           <div className="portAgent">
             <span className={session ? "paired" : ""}>
               <i />
@@ -240,6 +245,8 @@ export default function Ports() {
           </div>
         )}
       </div>
+      {mode==="listeners"&&<Listeners session={session} connect={()=>setSetup("pair")}/>}
+      {mode==="changes"&&<PortChanges current={item}/>}
       <div hidden={mode !== "import"}>
         <PortImport />
       </div>

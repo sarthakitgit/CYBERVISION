@@ -23,7 +23,39 @@ PORT = 48731
 TIMEOUTS = (500, 1000, 2000, 3000, 5000)
 CODE_LIFETIME = 1800
 INTERVAL = 0.025
-ROUTES = {"/v1/pair", "/v1/scan", "/v1/stop", "/v1/monitor"}
+ROUTES = {"/v1/pair", "/v1/scan", "/v1/stop", "/v1/monitor", "/v1/listeners"}
+
+
+def listener_snapshot(ps):
+    """Read local socket metadata only; never connect to another host."""
+    rows = []
+    for entry in ps.net_connections(kind="inet"):
+        if not entry.laddr or entry.type not in (socket.SOCK_STREAM, socket.SOCK_DGRAM):
+            continue
+        tcp = entry.type == socket.SOCK_STREAM
+        if tcp and entry.status != ps.CONN_LISTEN:
+            continue
+        ip, port = entry.laddr[:2]
+        if not 1 <= port <= 65535:
+            continue
+        pid = entry.pid if entry.pid is not None and entry.pid >= 0 else None
+        rows.append({"address": str(ip)[:80], "port": port,
+                     "protocol": "TCP" if tcp else "UDP",
+                     "pid": pid, "process": None})
+    rows.sort(key=lambda r: (r["protocol"], r["port"], r["address"], r["pid"] or 0))
+    names = {}
+    for row in rows[:1024]:
+        pid = row["pid"]
+        if pid is not None:
+            if pid not in names:
+                try:
+                    names[pid] = ps.Process(pid).name()[:120]
+                except (ps.Error, OSError):
+                    names[pid] = None
+            row["process"] = names[pid]
+    return {"version": 1, "at": int(time.time() * 1000),
+            "platform": platform.system()[:80], "truncated": len(rows) > 1024,
+            "rows": rows[:1024]}
 
 
 def parse_ports(spec):
@@ -195,7 +227,7 @@ class Agent(ThreadingHTTPServer):
     allow_reuse_address = False
     daemon_threads = True
 
-    def __init__(self, origin=SITE, port=PORT, monitor=None):
+    def __init__(self, origin=SITE, port=PORT, monitor=None, listeners=None):
         super().__init__((BIND, port), Handler)
         self.origin = origin
         self.code = secrets.token_urlsafe(18)
@@ -206,6 +238,9 @@ class Agent(ThreadingHTTPServer):
         self.monitor = monitor
         self.monitor_lock = threading.Lock()
         self.next_monitor = 0.0
+        self.listeners = listeners
+        self.listener_lock = threading.Lock()
+        self.next_listener = 0.0
 
     def get_request(self):
         client, address = super().get_request()
@@ -296,6 +331,26 @@ class Handler(BaseHTTPRequestHandler):
                     return self.reply(200, result)
                 finally:
                     agent.monitor_lock.release()
+            if self.path == "/v1/listeners":
+                if set(data) != {"authorized"} or data.get("authorized") is not True:
+                    return self.reply(400)
+                if agent.listeners is None:
+                    return self.reply(403, {"error": "Listener inventory is not enabled"})
+                if not agent.listener_lock.acquire(blocking=False):
+                    return self.reply(429)
+                try:
+                    if time.monotonic() < agent.next_listener:
+                        return self.reply(429)
+                    agent.next_listener = time.monotonic() + 2
+                    try:
+                        result = listener_snapshot(agent.listeners)
+                    except (agent.listeners.Error, OSError, RuntimeError, NotImplementedError):
+                        return self.reply(503, {"error": "Socket inventory unavailable"})
+                    if time.monotonic() >= agent.expires:
+                        return self.reply(401)
+                    return self.reply(200, result)
+                finally:
+                    agent.listener_lock.release()
             job = data.get("id")
             if not isinstance(job, str) or not re.fullmatch("[a-f0-9-]{36}", job):
                 return self.reply(400)
@@ -354,7 +409,22 @@ def main():
     parser.add_argument("--monitor", action="store_true",
                         help="Explicitly enable read-only CPU, memory, process and service monitoring (requires psutil).")
     parser.add_argument("--snapshot", action="store_true", help="Print one read-only JSON device snapshot without starting a server (requires psutil).")
+    parser.add_argument("--listeners", action="store_true", help="Enable read-only local TCP/UDP socket inventory (requires psutil).")
+    parser.add_argument("--listener-report", action="store_true", help="Print a local listener snapshot as JSON without starting a server.")
     args = parser.parse_args()
+    if args.listener_report and (args.report is not None or args.snapshot or args.monitor or args.listeners):
+        parser.error("--listener-report must be used by itself")
+    if args.listener_report or args.listeners:
+        try:
+            import psutil
+        except (ImportError, OSError):
+            sys.exit("Listener inventory requires psutil. Install with python -m pip install psutil.")
+        if args.listener_report:
+            try:
+                print(json.dumps(listener_snapshot(psutil)), flush=True)
+            except (psutil.Error, OSError, RuntimeError, NotImplementedError):
+                sys.exit("Socket inventory unavailable with this account or OS.")
+            return
     if args.snapshot and (args.monitor or args.report is not None):
         parser.error("--snapshot cannot be combined with --monitor or --report")
     if args.report is not None:
@@ -379,7 +449,7 @@ def main():
         print(json.dumps(monitor.collect()), flush=True)
         return
     try:
-        agent = Agent("http://127.0.0.1:5173" if args.dev else VERCEL_SITE if args.vercel else SITE, monitor=monitor)
+        agent = Agent("http://127.0.0.1:5173" if args.dev else VERCEL_SITE if args.vercel else SITE, monitor=monitor, listeners=psutil if args.listeners else None)
     except OSError:
         sys.exit("Cannot start on 127.0.0.1:48731. Check whether the agent is already running.")
     with agent:

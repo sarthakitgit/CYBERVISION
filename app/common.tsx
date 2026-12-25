@@ -211,12 +211,14 @@ export function ImportBox({
   submit,
   onRead,
   children,
+  accept,
 }: {
   label: string;
   placeholder: string;
   submit: string;
   onRead: (s: string) => void;
   children?: React.ReactNode;
+  accept?: string;
 }) {
   const [value, setValue] = useState(""),
     [err, setErr] = useState("");
@@ -262,7 +264,7 @@ export function ImportBox({
         type="file"
         hidden
         ref={ref}
-        accept=".txt,.log,.csv,.nmap,.out,text/plain"
+        accept={accept||".txt,.log,.csv,.nmap,.out,text/plain"}
         onChange={(e) => {
           const f = e.target.files?.[0];
           e.target.value = "";

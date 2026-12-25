@@ -51,6 +51,13 @@ The interface uses React and TypeScript with Vinext. The Worker entry is in `wor
 
 The agent checks only TCP on the same device’s IPv4 loopback address. It accepts no target address. An accepted connection is open, a refusal is closed, and a timeout or connection error is uncertain. Service names are port-based hints. The test cannot establish external reachability or verify software versions. Imported reports retain their original state labels, including filtered.
 
+### Port Intelligence Toolkit
+
+- **Scan:** existing loopback TCP checks, search, sorting and status filters; save reports or download JSON, CSV and PDF.
+- **Listeners:** optionally install `psutil` (`python -m pip install psutil`), download the updated agent and launch it with `--vercel --listeners`. Pair, confirm read authorization and refresh. The read-only inventory shows account-visible TCP listening and UDP bound sockets, local address, binding scope, process name and PID when available. It never probes UDP, sends service payloads, collects remote peer addresses, or changes services/firewall rules. Android/macOS permissions can restrict or prevent enumeration; no elevation is required or requested. All-interface bindings do not establish external reachability.
+- **Browser fallback:** run the same agent file with `--listener-report` (requires psutil), copy its JSON into the Listeners import panel. For active TCP scan reports, the original `--report` fallback remains available.
+- **Changes:** save complete scans with identical port sets and connection timeout to compare. A closed-to-open change is highlighted in the result and Changes tab; uncertain-to-open is labelled observed open, not proven newly open. History is local to this browser, not a continuous background monitor or globally shared database. Compare only snapshots of the same device.
+
 The public dashboard sends requests directly to the local agent. The agent requires the exact dashboard origin, loopback Host header and session code, and accepts one scan at a time. For local development only, open `http://127.0.0.1:5173/#ports` and use `--dev` instead of `--vercel` in the agent command. This selects the development origin instead of the public site. Run `npm test` with Python 3.9+ available to exercise the local TCP integration tests.
 
 ## Try it

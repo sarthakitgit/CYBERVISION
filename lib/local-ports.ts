@@ -87,7 +87,7 @@ export async function requestLocalAccess(signal: AbortSignal): Promise<void> {
 }
 export class AgentBusy extends Error {}
 export async function agentRequest(
-  path: "pair" | "scan" | "stop" | "monitor",
+  path: "pair" | "scan" | "stop" | "monitor" | "listeners",
   code: string,
   data: object,
   signal: AbortSignal,
